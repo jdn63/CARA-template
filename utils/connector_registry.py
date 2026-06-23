@@ -20,6 +20,14 @@ from utils.connectors.base_connector import BaseConnector
 
 logger = logging.getLogger(__name__)
 
+# Worldwide connectors that cannot function without a real ISO 3166-1 alpha-2
+# country_code. If the placeholder is still in place, fail loudly rather than
+# silently querying the wrong (or no) country.
+WORLDWIDE_REQUIRES_COUNTRY = {
+    'who_gho', 'gadm', 'em_dat', 'worldbank', 'acled', 'idmc', 'openaq', 'noaa_gsod',
+}
+PLACEHOLDER_COUNTRY_CODES = {'', 'XX', 'ZZ', 'NONE'}
+
 
 def load_jurisdiction_config() -> Dict[str, Any]:
     config_path = os.path.join('config', 'jurisdiction.yaml')
@@ -75,7 +83,23 @@ class ConnectorRegistry:
 
     def _build_connector(self, name: str) -> Optional[BaseConnector]:
         jconfig = self.config.get('jurisdiction', {})
-        country_code = jconfig.get('country_code', 'XX')
+        country_code = jconfig.get('country_code')
+
+        # Fail loudly: a worldwide connector with a missing or placeholder
+        # country_code is a configuration error, not a runtime "unavailable".
+        # Raise so it surfaces in the dashboard/logs instead of returning
+        # silently wrong data. (Raised BEFORE the try/except below so it is
+        # not swallowed.)
+        if name in WORLDWIDE_REQUIRES_COUNTRY:
+            normalized = str(country_code).strip().upper() if country_code else ''
+            if normalized in PLACEHOLDER_COUNTRY_CODES:
+                raise ValueError(
+                    f"Connector '{name}' requires a real ISO 3166-1 alpha-2 "
+                    f"country_code in config/jurisdiction.yaml, but found "
+                    f"{country_code!r}. Set jurisdiction.country_code (e.g. 'LY' "
+                    f"for Libya) before deploying the international profile."
+                )
+
         iso3 = jconfig.get('iso3166_1', country_code)
         population = jconfig.get('population', 1_000_000)
 
@@ -143,6 +167,38 @@ class ConnectorRegistry:
                     return CDCNSSPConnector()
                 except ImportError:
                     logger.warning("US CDC NSSP connector not available")
+
+            elif name == 'fema_nri':
+                from utils.connectors.us.fema_nri_connector import FEMANRIConnector
+                return FEMANRIConnector()
+
+            elif name == 'noaa_ncei':
+                from utils.connectors.us.noaa_ncei_connector import NOAANCEIConnector
+                return NOAANCEIConnector()
+
+            elif name == 'cdc_svi':
+                from utils.connectors.us.cdc_svi_connector import CDCSVIConnector
+                return CDCSVIConnector()
+
+            elif name in ('chr_cdc', 'chr'):
+                from utils.connectors.us.chr_connector import CHRConnector
+                return CHRConnector()
+
+            elif name == 'cdc_arbonet':
+                from utils.connectors.us.cdc_arbonet_connector import CDCArboNETConnector
+                return CDCArboNETConnector()
+
+            elif name == 'nid':
+                from utils.connectors.us.nid_connector import NIDConnector
+                return NIDConnector()
+
+            elif name in ('census', 'census_acs'):
+                from utils.connectors.us.census_connector import CensusConnector
+                return CensusConnector()
+
+            elif name in ('cdc_places', 'places'):
+                from utils.connectors.us.cdc_places_connector import CDCPlacesConnector
+                return CDCPlacesConnector()
 
             else:
                 logger.debug(f"No connector implementation found for: {name}")

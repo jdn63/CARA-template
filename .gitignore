@@ -1,4 +1,5 @@
 .env
+config/jurisdiction.yaml
 *.pyc
 __pycache__/
 .DS_Store

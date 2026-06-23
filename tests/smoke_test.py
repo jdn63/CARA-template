@@ -232,7 +232,11 @@ def test_calculate_required_keys():
 
 
 def test_calculate_score_range():
-    """Every domain score must be a finite float in [0.0, 1.0]."""
+    """
+    A domain score must be either None (no real domain input present, honestly
+    unavailable) or a finite float in [0.0, 1.0]. A domain is never allowed to
+    fabricate a non-None score from hardcoded defaults.
+    """
     for domain_id, (module_path, class_name) in DOMAIN_CLASS_MAP.items():
         cls = _get_class(module_path, class_name)
         result = cls().calculate(
@@ -241,6 +245,11 @@ def test_calculate_score_range():
             profile=PROFILE,
         )
         score = result["score"]
+        if score is None:
+            assert result.get("available") is False, (
+                f"{class_name} has None score but is marked available"
+            )
+            continue
         assert isinstance(score, (int, float)), (
             f"{class_name} score is not numeric: {score!r}"
         )
@@ -394,6 +403,7 @@ def test_data_processor_orchestration():
     exercising every scoring step except config file loading and connector fetching.
     """
     risk_engine = _import("utils.risk_engine")
+    from utils.regional_aggregation import extract_domain_scores
 
     domain_results = risk_engine.compute_all_domains(
         connector_data=SYNTHETIC_CONNECTOR_DATA,
@@ -401,7 +411,8 @@ def test_data_processor_orchestration():
         profile=PROFILE,
     )
 
-    domain_scores = {k: v.get("score", 0.0) for k, v in domain_results.items()}
+    # Honest scoring: a domain with no real input is None, never a fabricated 0.0.
+    domain_scores = extract_domain_scores(domain_results)
     domain_components = {k: v.get("components", {}) for k, v in domain_results.items()}
 
     weights = risk_engine.load_weights(
@@ -422,7 +433,10 @@ def test_data_processor_orchestration():
         "profile": PROFILE,
         "total_score": round(total_score, 4),
         "risk_level": risk_level,
-        "domain_scores": {k: round(v, 4) for k, v in domain_scores.items()},
+        "domain_scores": {
+            k: (round(v, 4) if v is not None else None)
+            for k, v in domain_scores.items()
+        },
         "domain_components": domain_components,
     }
 

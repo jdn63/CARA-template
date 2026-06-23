@@ -141,3 +141,84 @@ wiring, country-code validation, missing US connector stubs) are non-blocking
 for a developer who reads the docs, but each one will eventually trip up a
 first-time adapter. They are recorded here so they can be addressed in
 priority order.
+
+## Revitalization pass (June 2026)
+
+A follow-up pass closed all of the recommended follow-up items above (5 through
+8) and backported two matured pieces of the Wisconsin engine. The work was kept
+entirely inside `cara_template/`; the Wisconsin reference app was not touched.
+
+Items resolved:
+
+5. HERC leakage in `static/` removed. The front-end now uses the generic
+   regional-group concept from `JurisdictionManager`. No `herc`, `wem`, `wi`,
+   or `wisconsin` fingerprints remain in `cara_template/` outside of the README
+   line that names Wisconsin as the reference implementation.
+
+6. The request path no longer fetches live connectors. A new
+   `utils/connector_cache.py` provides `store_connector_result()`,
+   `get_cached_connector_data()`, and `refresh_jurisdiction()` (the only code
+   path that calls a live connector). The scheduler in `core.py` runs a single
+   `_refresh_all_data()` job that iterates every jurisdiction and writes the
+   `connector_data_cache` table, with one cold-start run shortly after boot.
+   `routes._score_jurisdiction()` reads only from that cache.
+
+7. `country_code` is now fail-loud. A missing or placeholder code raises at
+   connector instantiation instead of silently falling back to `XX` and
+   producing empty worldwide data.
+
+8. The seven missing US connector stub files are present, so the registry no
+   longer logs `ImportError` warnings on a default US-state start.
+
+Backported from the Wisconsin engine:
+
+- Regional-aggregation integrity (`utils/regional_aggregation.py`). A domain
+  that has no data is carried as `None` and excluded from the composite; it is
+  never coerced to a fabricated `0.0`. Weights are renormalized across only the
+  available domains, and the regional headline score is always taken from the
+  same provenance the breakdown reports. New routes `/region/<id>` (HTML) and
+  `/region-data/<id>` (JSON) expose the rollups. Covered by
+  `tests/test_regional_aggregation_integrity.py`.
+
+- Cache-only request path proven by `tests/test_cache_only_request_path.py`,
+  which asserts the render path instantiates no live connector and that
+  unavailable domains are excluded rather than zeroed.
+
+End-to-end proof:
+
+- Two real sample configs were added under `config/samples/`: `libya.yaml`
+  (international profile, 12 districts in 3 regions) and `minnesota.yaml`
+  (us_state profile, 12 counties in 4 regions). A smoke harness
+  (`verify_profile.py`) stands up each profile and exercises the index,
+  methodology, dashboard, regional, and region-data routes. Both profiles
+  return HTTP 200 across all routes and render a composite score.
+
+- A real template bug surfaced during this proof and was fixed: the dashboard
+  component-breakdown bar chart in `templates/dashboard.html` multiplied every
+  value in a domain's `components` dict by 100, but some domains place
+  non-numeric entries there (`dam_failure` adds a `dominant_factor` string,
+  `mass_casualty` can add a `None`). The loop now renders only numeric
+  components.
+
+The template ships without a committed `config/jurisdiction.yaml`; deployers
+copy `config/jurisdiction.yaml.example` or one of the `config/samples/` files
+into place.
+
+## Known issue carried forward (domain-level availability)
+
+Several domains (`natural_hazards`, `health_metrics`, `air_quality`,
+`extreme_heat`, `vector_borne_disease`) compute a score from hardcoded defaults
+(for example `svi_percentile = 0.5`, `event_count = 0`) and then set
+`available = True` whenever a score was produced. Because a score is always
+produced, these domains report themselves as available even when no connector
+data was supplied. With an empty cache they therefore surface a plausible but
+fabricated score.
+
+This contradicts the honest-scores goal that the regional-aggregation work
+otherwise enforces: the aggregation correctly excludes domains that report
+`available = False`, so a domain that wrongly reports `available = True` leaks
+fabricated data into both the per-jurisdiction and regional composites. The
+correct fix is to base each domain's `available` flag on whether real connector
+input was present, not on whether a number could be computed. That change spans
+five domains and touches scoring methodology, so it is recorded here as its own
+scoped follow-up rather than folded into the caching work.

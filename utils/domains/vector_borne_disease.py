@@ -71,7 +71,15 @@ class VectorBorneDiseaseDomain(BaseDomain):
                 merged.update({k: val for k, val in v.items() if k != "available"})
         data_cache = {self.DOMAIN_KEY: merged}
         result = self.compute(jurisdiction_id=jid, data_cache=data_cache)
-        result.setdefault("available", result.get("score") is not None)
+        signal_keys = (
+            "lyme_rate_per_100k", "west_nile_rate_per_100k",
+            "dengue_rate_per_100k", "malaria_rate_per_100k", "active_diseases",
+        )
+        if not any(k in merged for k in signal_keys):
+            result["score"] = None
+            result["available"] = False
+        else:
+            result.setdefault("available", result.get("score") is not None)
         result.setdefault("confidence", 0.5 if result.get("available") else 0.0)
         result.setdefault("dominant_factor", "Vector-borne disease incidence")
         return result

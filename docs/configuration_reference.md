@@ -5,11 +5,20 @@
 ```
 config/
   profiles/
-    us_state.yaml          Profile for US states, territories, Tribal nations
-    international.yaml     Profile for countries and non-US jurisdictions
-  jurisdiction.yaml        Your deployment-specific configuration (from .example)
-  risk_weights.yaml        Domain weights and scoring thresholds
+    us_state.yaml            Profile for US states, territories, Tribal nations
+    international.yaml       Profile for countries and non-US jurisdictions
+  samples/
+    libya.yaml               Ready-to-run international sample (12 districts, 3 regions)
+    minnesota.yaml           Ready-to-run us_state sample (12 counties, 4 regions)
+  jurisdiction.yaml.example  Blank template with every key documented
+  jurisdiction.yaml          Your deployment config (you create this; not shipped)
+  risk_weights.yaml          Domain weights and scoring thresholds
 ```
+
+The template does not ship a committed `config/jurisdiction.yaml`. Copy
+`config/jurisdiction.yaml.example` (blank) or one of the `config/samples/` files
+into `config/jurisdiction.yaml` and edit it. `core._validate_configuration()`
+warns at startup if the file is missing or still contains placeholder values.
 
 ## jurisdiction.yaml
 
@@ -92,6 +101,39 @@ idmc_config:
   iso3: "KEN"             # ISO 3166-1 alpha-3 code
   country_name: "Kenya"
 ```
+
+International deployments also accept `who_gho_config`, `em_dat_config`,
+`worldbank_config`, and `openaq_config` blocks. See `config/samples/libya.yaml`
+for a complete worked example.
+
+### us_state connector config blocks
+
+US-state deployments key their connectors on FIPS / state abbreviation rather
+than country codes:
+
+```yaml
+fema_nri_config:
+  state_fips: "27"        # Minnesota
+cdc_svi_config:
+  state_fips: "27"
+census_config:
+  state_fips: "27"
+chr_config:
+  state_fips: "27"
+noaa_ncei_config:
+  state: "MN"
+airnow_config:
+  state: "MN"
+```
+
+See `config/samples/minnesota.yaml` for a complete worked example.
+
+### country_code is fail-loud
+
+`country_code` must be a real ISO 3166-1 alpha-2 code. A missing or placeholder
+value (`XX`) raises an error when a worldwide connector is instantiated instead
+of silently returning empty data. This prevents a misconfigured deployment from
+quietly producing zero-score dashboards.
 
 ### jurisdiction.overrides block
 

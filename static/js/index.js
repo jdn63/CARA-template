@@ -6,8 +6,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // This ensures a fresh start when users open a new browser session
     localStorage.removeItem('selectedJurisdictionId');
     localStorage.removeItem('selectedJurisdictionName');
-    localStorage.removeItem('selectedHercId');
-    localStorage.removeItem('selectedHercName');
+    localStorage.removeItem('selectedRegionalGroupId');
+    localStorage.removeItem('selectedRegionalGroupName');
     
     // Update the display in the navbar
     const jurisdictionDisplay = document.getElementById('jurisdiction-display');
@@ -29,21 +29,21 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // HERC region selection functionality
-    function selectHercRegion(hercId, hercName) {
-        if (hercId) {
-            // Store the selected HERC region in localStorage
-            localStorage.setItem('selectedHercId', hercId);
-            localStorage.setItem('selectedHercName', hercName);
+    // Regional group selection functionality
+    function selectRegionalGroup(groupId, groupName) {
+        if (groupId) {
+            // Store the selected regional group in localStorage
+            localStorage.setItem('selectedRegionalGroupId', groupId);
+            localStorage.setItem('selectedRegionalGroupName', groupName);
             
-            // Navigate to the HERC dashboard
-            window.location.href = `/herc-dashboard/${hercId}`;
+            // Navigate to the regional group dashboard
+            window.location.href = `/region/${groupId}`;
         }
     }
     
     // Make selection functions available globally
     window.selectJurisdiction = selectJurisdiction;
-    window.selectHercRegion = selectHercRegion;
+    window.selectRegionalGroup = selectRegionalGroup;
     
     // Utility functions for risk levels (needed for any risk data display)
     function getRiskLevel(score) {

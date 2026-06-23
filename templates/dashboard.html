@@ -210,7 +210,7 @@
             Component breakdown: {{ top_domain.label }}
           </div>
           <div class="card-body py-2">
-            {% for key, val in top_domain.components.items() %}
+            {% for key, val in top_domain.components.items() if val is number %}
             <div class="row align-items-center mb-1">
               <div class="col domain-bar-label small">{{ key | replace('_', ' ') | title }}</div>
               <div class="col">

@@ -22,6 +22,7 @@ import yaml
 
 from utils.connector_registry import ConnectorRegistry, load_jurisdiction_config
 from utils.risk_engine import load_weights, calculate_phrat, classify_risk, compute_all_domains
+from utils.regional_aggregation import extract_domain_scores
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,10 @@ def compute_risk_for_jurisdiction(jurisdiction_id: str) -> Dict[str, Any]:
         jurisdiction_config=jconfig,
         profile=profile,
     )
-    domain_scores = {k: v.get("score", 0.0) for k, v in domain_results.items()}
+    # Integrity: a domain with no real input is absent (None), never a
+    # fabricated 0.0. extract_domain_scores() honors each domain's 'available'
+    # flag, and calculate_phrat() excludes None scores and renormalizes.
+    domain_scores = extract_domain_scores(domain_results)
     domain_components = {k: v.get("components", {}) for k, v in domain_results.items()}
 
     total_score, _ = calculate_phrat(domain_scores, weights)
@@ -80,7 +84,10 @@ def compute_risk_for_jurisdiction(jurisdiction_id: str) -> Dict[str, Any]:
         "total_score": round(total_score, 4),
         "risk_level": risk_level,
         "risk_class": risk_class,
-        "domain_scores": {k: round(v, 4) for k, v in domain_scores.items()},
+        "domain_scores": {
+            k: (round(v, 4) if v is not None else None)
+            for k, v in domain_scores.items()
+        },
         "domain_components": domain_components,
         "data_sources_used": available_connectors,
         "data_coverage": round(min(data_coverage, 1.0), 3),

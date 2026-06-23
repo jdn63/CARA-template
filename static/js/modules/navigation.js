@@ -28,7 +28,7 @@ class NavigationController {
      */
     updateNavbarDisplay() {
         const jurisdiction = StorageUtils.getSelectedJurisdiction();
-        const hercRegion = StorageUtils.getSelectedHercRegion();
+        const regionalGroup = StorageUtils.getSelectedRegionalGroup();
         
         if (jurisdiction) {
             DomUtils.updateElementContent('jurisdiction-display', 
@@ -57,18 +57,18 @@ class NavigationController {
     }
 
     /**
-     * Handle HERC region selection
-     * @param {string} hercId - Selected HERC region ID
-     * @param {string} hercName - Selected HERC region name
+     * Handle regional group selection
+     * @param {string} groupId - Selected regional group ID
+     * @param {string} groupName - Selected regional group name
      */
-    selectHercRegion(hercId, hercName) {
-        if (!hercId) return;
+    selectRegionalGroup(groupId, groupName) {
+        if (!groupId) return;
 
         // Store selection
-        StorageUtils.setSelectedHercRegion(hercId, hercName);
+        StorageUtils.setSelectedRegionalGroup(groupId, groupName);
         
-        // Navigate to HERC dashboard
-        window.location.href = `/herc-dashboard/${hercId}`;
+        // Navigate to the regional group dashboard
+        window.location.href = `/region/${groupId}`;
     }
 
     /**
@@ -104,159 +104,78 @@ class NavigationController {
  */
 export const ModalManager = {
     /**
-     * Show HERC region statistics modal
-     * @param {string} regionId - HERC region ID
+     * Show regional group statistics modal.
+     * Fetches the generic regional aggregate produced by the regional
+     * aggregation engine (an honest rollup across the member jurisdictions).
+     * @param {string} groupId - Regional group ID
      */
-    async showHercStats(regionId) {
+    async showRegionalGroupStats(groupId) {
         try {
             // Remove existing modal if present
-            const existingModal = document.getElementById('hercModal');
+            const existingModal = document.getElementById('regionModal');
             if (existingModal) {
                 existingModal.remove();
             }
 
-            const data = await fetch(`/herc-data/${regionId}`).then(r => r.json());
+            const data = await fetch(`/region-data/${groupId}`).then(r => r.json());
             
             if (data.error) {
-                console.error('HERC data error:', data.error);
+                console.error('Regional group data error:', data.error);
                 return;
             }
 
-            const modalHtml = this.createHercModalHtml(regionId, data);
+            const modalHtml = this.createRegionalGroupModalHtml(groupId, data);
             document.body.insertAdjacentHTML('beforeend', modalHtml);
             
-            const modal = new bootstrap.Modal(document.getElementById('hercModal'));
+            const modal = new bootstrap.Modal(document.getElementById('regionModal'));
             modal.show();
         } catch (error) {
-            console.error('Error loading HERC stats:', error);
+            console.error('Error loading regional group stats:', error);
         }
     },
 
     /**
-     * Show WEM region statistics modal
-     * @param {string} regionId - WEM region ID
-     */
-    async showWemStats(regionId) {
-        try {
-            // Remove existing modal if present
-            const existingModal = document.getElementById('wemModal');
-            if (existingModal) {
-                existingModal.remove();
-            }
-
-            const data = await fetch(`/wem-data/${regionId}`).then(r => r.json());
-            
-            if (data.error) {
-                console.error('WEM data error:', data.error);
-                return;
-            }
-
-            const modalHtml = this.createWemModalHtml(regionId, data);
-            document.body.insertAdjacentHTML('beforeend', modalHtml);
-            
-            const modal = new bootstrap.Modal(document.getElementById('wemModal'));
-            modal.show();
-        } catch (error) {
-            console.error('Error loading WEM stats:', error);
-        }
-    },
-
-    /**
-     * Create HERC modal HTML
-     * @param {string} regionId - HERC region ID
-     * @param {Object} data - HERC region data
+     * Create regional group modal HTML from a generic aggregate payload.
+     * @param {string} groupId - Regional group ID
+     * @param {Object} data - Regional aggregate { name, score, tier,
+     *   tier_color, jurisdiction_count, domains: [{label, score}] }
      * @returns {string} Modal HTML
      */
-    createHercModalHtml(regionId, data) {
+    createRegionalGroupModalHtml(groupId, data) {
+        const name = data.name || `Region ${groupId}`;
+        const count = data.jurisdiction_count || 0;
+        const score = typeof data.score === 'number'
+            ? (data.score * 100).toFixed(1) + '%' : 'N/A';
+        const tierColor = data.tier_color || 'secondary';
+        const tier = data.tier || 'N/A';
+
+        const domainRows = (data.domains || []).map(d => {
+            const dScore = typeof d.score === 'number'
+                ? (d.score * 100).toFixed(1) + '%' : 'N/A';
+            return `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    ${d.label}
+                    <span class="badge bg-secondary rounded-pill">${dScore}</span>
+                </li>`;
+        }).join('');
+
         return `
-            <div class="modal fade" id="hercModal" tabindex="-1" aria-hidden="true">
+            <div class="modal fade" id="regionModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">HERC Region ${regionId}</h5>
+                            <h5 class="modal-title">${name}</h5>
                             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h6>Health Preparedness Metrics</h6>
-                                    <ul class="list-group mb-3">
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Coalition Strength
-                                            <span class="badge bg-primary rounded-pill">${data.metrics?.coalition_strength || 'N/A'}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Hospital Capacity
-                                            <span class="badge bg-success rounded-pill">${data.metrics?.hospital_capacity || 'N/A'}</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div class="col-md-6">
-                                    <h6>Member Organizations</h6>
-                                    <ul class="list-group mb-3">
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Health Departments
-                                            <span class="badge bg-primary rounded-pill">${data.members?.health_departments || 0}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Hospitals
-                                            <span class="badge bg-primary rounded-pill">${data.members?.hospitals || 0}</span>
-                                        </li>
-                                    </ul>
-                                </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-muted">Aggregate across ${count} jurisdictions</span>
+                                <span class="badge bg-${tierColor}">${tier} &middot; ${score}</span>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-    },
-
-    /**
-     * Create WEM modal HTML
-     * @param {string} regionId - WEM region ID
-     * @param {Object} data - WEM region data
-     * @returns {string} Modal HTML
-     */
-    createWemModalHtml(regionId, data) {
-        return `
-            <div class="modal fade" id="wemModal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-lg">
-                    <div class="modal-content">
-                        <div class="modal-header bg-danger text-white">
-                            <h5 class="modal-title">WEM Region ${regionId}</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h6>Emergency Management Metrics</h6>
-                                    <ul class="list-group mb-3">
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Preparedness Score
-                                            <span class="badge bg-${data.metrics?.preparedness_score > 0.7 ? 'success' : 'warning'} rounded-pill">
-                                                ${((data.metrics?.preparedness_score || 0) * 100).toFixed(1)}%
-                                            </span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Active Projects
-                                            <span class="badge bg-primary rounded-pill">${data.metrics?.mitigation_projects || 0}</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div class="col-md-6">
-                                    <h6>Resources</h6>
-                                    <ul class="list-group mb-3">
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Emergency Shelters
-                                            <span class="badge bg-primary rounded-pill">${data.resources?.shelters || 0}</span>
-                                        </li>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            Response Units
-                                            <span class="badge bg-primary rounded-pill">${data.resources?.response_units || 0}</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
+                            <h6>Domain risk (regional aggregate)</h6>
+                            <ul class="list-group mb-3">
+                                ${domainRows || '<li class="list-group-item text-muted">No domain data available</li>'}
+                            </ul>
                         </div>
                     </div>
                 </div>
@@ -286,11 +205,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Expose functions globally for legacy template compatibility
     window.selectJurisdiction = (id, name) => navigationController.selectJurisdiction(id, name);
-    window.selectHercRegion = (id, name) => navigationController.selectHercRegion(id, name);
-    window.showHercStats = (id) => ModalManager.showHercStats(id);
-    window.showWemStats = (id) => ModalManager.showWemStats(id);
-    window.closeHercStats = () => ModalManager.closeModal('hercModal');
-    window.closeWemStats = () => ModalManager.closeModal('wemModal');
+    window.selectRegionalGroup = (id, name) => navigationController.selectRegionalGroup(id, name);
+    window.showRegionalGroupStats = (id) => ModalManager.showRegionalGroupStats(id);
+    window.closeRegionalGroupStats = () => ModalManager.closeModal('regionModal');
 });
 
 export default NavigationController;

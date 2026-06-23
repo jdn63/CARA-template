@@ -1,0 +1,185 @@
+jurisdiction:
+  name: "Minnesota Risk Assessment"
+  short_name: "MN"
+  profile: us_state
+  country_code: "US"
+  iso3166_1: "US"
+  language: "en"
+  timezone: "America/Chicago"
+  population: 5737915
+  area_sq_km: 225163
+
+  contact:
+    agency: "Minnesota Department of Health"
+    website: "https://www.health.state.mn.us"
+    email: "health.communications@state.mn.us"
+
+  geographic:
+    gadm_country: "USA"
+    gadm_level: 2
+    bounding_box:
+      north: 49.38
+      south: 43.50
+      east: -89.49
+      west: -97.24
+    center:
+      lat: 46.28
+      lon: -94.31
+
+  administrative_hierarchy:
+    level_0: "Country"
+    level_1: "State"
+    level_2: "County"
+    level_3: "Municipality"
+    primary_assessment_level: 2
+
+  subdivisions:
+    - id: "27053"
+      name: "Hennepin County"
+      level: 2
+      gadm_gid: "USA.24.27_1"
+      population: 1281565
+      area_sq_km: 1565
+      capital: "Minneapolis"
+      notes: "Most populous county."
+    - id: "27123"
+      name: "Ramsey County"
+      level: 2
+      gadm_gid: "USA.24.62_1"
+      population: 552352
+      area_sq_km: 435
+      capital: "Saint Paul"
+      notes: "State capital."
+    - id: "27037"
+      name: "Dakota County"
+      level: 2
+      gadm_gid: "USA.24.19_1"
+      population: 439882
+      area_sq_km: 1505
+      capital: "Hastings"
+      notes: ""
+    - id: "27003"
+      name: "Anoka County"
+      level: 2
+      gadm_gid: "USA.24.2_1"
+      population: 363887
+      area_sq_km: 1155
+      capital: "Anoka"
+      notes: ""
+    - id: "27163"
+      name: "Washington County"
+      level: 2
+      gadm_gid: "USA.24.82_1"
+      population: 267568
+      area_sq_km: 1056
+      capital: "Stillwater"
+      notes: ""
+    - id: "27137"
+      name: "St. Louis County"
+      level: 2
+      gadm_gid: "USA.24.69_1"
+      population: 198636
+      area_sq_km: 17430
+      capital: "Duluth"
+      notes: "Largest county by area."
+    - id: "27061"
+      name: "Itasca County"
+      level: 2
+      gadm_gid: "USA.24.31_1"
+      population: 45292
+      area_sq_km: 6920
+      capital: "Grand Rapids"
+      notes: ""
+    - id: "27145"
+      name: "Stearns County"
+      level: 2
+      gadm_gid: "USA.24.73_1"
+      population: 161075
+      area_sq_km: 3550
+      capital: "St. Cloud"
+      notes: ""
+    - id: "27171"
+      name: "Wright County"
+      level: 2
+      gadm_gid: "USA.24.86_1"
+      population: 144337
+      area_sq_km: 1719
+      capital: "Buffalo"
+      notes: ""
+    - id: "27109"
+      name: "Olmsted County"
+      level: 2
+      gadm_gid: "USA.24.55_1"
+      population: 162847
+      area_sq_km: 1685
+      capital: "Rochester"
+      notes: ""
+    - id: "27013"
+      name: "Blue Earth County"
+      level: 2
+      gadm_gid: "USA.24.7_1"
+      population: 69112
+      area_sq_km: 1985
+      capital: "Mankato"
+      notes: ""
+    - id: "27083"
+      name: "Lyon County"
+      level: 2
+      gadm_gid: "USA.24.42_1"
+      population: 25474
+      area_sq_km: 1865
+      capital: "Marshall"
+      notes: ""
+
+  regional_groups:
+    - id: "metro"
+      name: "Twin Cities Metro"
+      label: "Region"
+      subdivision_ids:
+        - "27053"
+        - "27123"
+        - "27037"
+        - "27003"
+        - "27163"
+    - id: "northeast"
+      name: "Northeast Minnesota"
+      label: "Region"
+      subdivision_ids:
+        - "27137"
+        - "27061"
+    - id: "central"
+      name: "Central Minnesota"
+      label: "Region"
+      subdivision_ids:
+        - "27145"
+        - "27171"
+    - id: "southern"
+      name: "Southern Minnesota"
+      label: "Region"
+      subdivision_ids:
+        - "27109"
+        - "27013"
+        - "27083"
+
+  fema_nri_config:
+    state_fips: "27"
+
+  cdc_svi_config:
+    state_fips: "27"
+
+  census_config:
+    state_fips: "27"
+
+  chr_config:
+    state_fips: "27"
+
+  noaa_ncei_config:
+    state: "MN"
+
+  airnow_config:
+    state: "MN"
+
+overrides:
+  weights: {}
+  domain_thresholds: {}
+  custom_notes: ""

@@ -43,17 +43,41 @@ configuration.
 ```
 git clone https://github.com/jdn63/CARA-template.git
 cd CARA-template
+# Start from the blank example, or copy a working sample:
 cp config/jurisdiction.yaml.example config/jurisdiction.yaml
+#   or: cp config/samples/libya.yaml     config/jurisdiction.yaml   (international)
+#   or: cp config/samples/minnesota.yaml config/jurisdiction.yaml   (us_state)
 # Edit jurisdiction.yaml with your jurisdiction details
 cp .env.example .env
-# Edit .env with your API keys and database URL
+# Edit .env with your database URL, SESSION_SECRET, CARA_PROFILE, and API keys
 pip install -r requirements.txt
 alembic upgrade head
 python main.py
 ```
 
+The template ships without a committed `config/jurisdiction.yaml`; pick one of
+the starting points above. Two ready-to-run samples live in `config/samples/`:
+`libya.yaml` (international profile) and `minnesota.yaml` (us_state profile). You
+can sanity-check either profile end-to-end with the included smoke harness:
+
+```
+CARA_PROFILE=international python verify_profile.py config/samples/libya.yaml
+CARA_PROFILE=us_state      python verify_profile.py config/samples/minnesota.yaml
+```
+
 For international deployments: see `docs/adapting_for_international.md`
 For US state deployments: see `docs/adapting_for_us_state.md`
+
+## Connector status
+
+The international connectors (WHO GHO, EM-DAT, ACLED, IDMC, OpenAQ, NOAA GSOD,
+World Bank, GADM) are implemented. The US-state connectors (FEMA NRI, CDC SVI,
+US Census, County Health Rankings, CDC PLACES, NOAA NCEI, USACE NID) are
+committed as stub files so the registry loads cleanly; implement them from the
+Wisconsin reference before relying on a US-state deployment for live data. The
+request path reads only from the cached connector results populated by the
+scheduler, so a connector that returns no data is reported as unavailable and
+excluded from scoring rather than scored as zero.
 
 ## Documentation
 

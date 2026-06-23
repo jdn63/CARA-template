@@ -324,13 +324,13 @@
     border-top: 1px solid #dee2e6;
 }
 
-/* Professional HERC Region styles */
-.herc-label {
+/* Professional regional group styles */
+.region-label {
     background: none;
     border: none;
 }
 
-.herc-label div {
+.region-label div {
     white-space: nowrap;
     text-align: center;
     font-size: 13px;
@@ -343,7 +343,7 @@
     color: #1f4788;
 }
 
-.herc-control {
+.region-control {
     background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
     padding: 10px 12px;
     border-radius: 8px;
@@ -351,19 +351,19 @@
     border: 1px solid #dee2e6;
 }
 
-.herc-control label {
+.region-control label {
     color: #1f4788;
     font-weight: 500;
     margin-bottom: 0;
 }
 
-.herc-control input[type="checkbox"] {
+.region-control input[type="checkbox"] {
     margin-right: 8px;
     accent-color: #0d7377;
 }
 
-/* Professional HERC stats panel styles */
-.herc-stats-panel {
+/* Professional regional group stats panel styles */
+.region-stats-panel {
     position: fixed;
     top: 80px;
     right: 20px;
@@ -378,7 +378,7 @@
     box-shadow: 0 8px 32px rgba(31, 71, 136, 0.25);
 }
 
-.herc-stats-panel .card-header {
+.region-stats-panel .card-header {
     background: linear-gradient(135deg, #1f4788 0%, #2e5fa3 100%);
     color: white;
     border-bottom: 2px solid #0d7377;
@@ -387,12 +387,12 @@
     font-weight: 600;
 }
 
-.herc-stats-panel .card-body {
+.region-stats-panel .card-body {
     padding: 1.25rem;
     background-color: #ffffff;
 }
 
-.herc-stats-panel h6 {
+.region-stats-panel h6 {
     margin-top: 1.25rem;
     margin-bottom: 0.75rem;
     color: #1f4788;
@@ -402,128 +402,25 @@
     font-size: 0.85rem;
 }
 
-.herc-stats-panel .table {
+.region-stats-panel .table {
     margin-bottom: 1rem;
     font-size: 0.9rem;
     border-radius: 6px;
     overflow: hidden;
 }
 
-.herc-stats-panel .table td:first-child {
+.region-stats-panel .table td:first-child {
     width: 60%;
     font-weight: 500;
     color: #2c3e50;
 }
 
-.herc-stats-panel .table td:last-child {
+.region-stats-panel .table td:last-child {
     font-weight: 600;
     color: #1f4788;
 }
 
-.herc-stats-panel .btn-close {
-    background-color: rgba(255, 255, 255, 0.9);
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-}
-
-/* Professional WEM Region styles */
-.wem-label {
-    background: none;
-    border: none;
-}
-
-.wem-label div {
-    white-space: nowrap;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 500;
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-    border: 2px solid #2e5fa3;
-    border-radius: 6px;
-    padding: 6px 10px;
-    box-shadow: 0 2px 8px rgba(31, 71, 136, 0.15);
-    color: #1f4788;
-}
-
-.wem-control {
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-    padding: 10px 12px;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(31, 71, 136, 0.15);
-    border: 1px solid #dee2e6;
-    margin-top: 12px;
-}
-
-.wem-control label {
-    color: #1f4788;
-    font-weight: 500;
-    margin-bottom: 0;
-}
-
-.wem-control input[type="checkbox"] {
-    margin-right: 8px;
-    accent-color: #2e5fa3;
-}
-
-.wem-stats-panel {
-    position: fixed;
-    top: 80px;
-    right: 20px;
-    width: 370px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    z-index: 1000;
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-    border: 2px solid #2e5fa3;
-    border-radius: 12px;
-    display: none;
-    box-shadow: 0 8px 32px rgba(31, 71, 136, 0.25);
-}
-
-.wem-stats-panel .card-header {
-    background: linear-gradient(135deg, #2e5fa3 0%, #1f4788 100%);
-    color: white;
-    border-bottom: 2px solid #0d7377;
-    padding: 1.25rem;
-    border-radius: 10px 10px 0 0;
-    font-weight: 600;
-}
-
-.wem-stats-panel .card-body {
-    padding: 1.25rem;
-    background-color: #ffffff;
-}
-
-.wem-stats-panel h6 {
-    margin-top: 1.25rem;
-    margin-bottom: 0.75rem;
-    color: #1f4788;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-size: 0.85rem;
-}
-
-.wem-stats-panel .table {
-    margin-bottom: 1rem;
-    font-size: 0.9rem;
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-.wem-stats-panel .table td:first-child {
-    width: 60%;
-    font-weight: 500;
-    color: #2c3e50;
-}
-
-.wem-stats-panel .table td:last-child {
-    font-weight: 600;
-    color: #1f4788;
-}
-
-.wem-stats-panel .btn-close {
+.region-stats-panel .btn-close {
     background-color: rgba(255, 255, 255, 0.9);
     border-radius: 50%;
     width: 32px;
@@ -532,8 +429,7 @@
 
 /* Professional responsive design */
 @media (max-width: 768px) {
-    .herc-stats-panel,
-    .wem-stats-panel {
+    .region-stats-panel {
         width: 100%;
         right: 0;
         left: 0;
@@ -625,8 +521,7 @@
         margin-top: 2rem;
     }
 
-    .herc-stats-panel,
-    .wem-stats-panel {
+    .region-stats-panel {
         position: static !important;
         width: 100% !important;
         display: block !important;
@@ -700,7 +595,7 @@
     @page {
         margin: 1in;
         @top-center {
-            content: "CARA - Wisconsin Public Health Risk Assessment";
+            content: "CARA - Comprehensive Automated Risk Assessment";
             font-family: 'Times New Roman', serif;
             font-size: 10pt;
         }

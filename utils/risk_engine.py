@@ -247,6 +247,9 @@ def compute_all_domains(
             )
         except Exception as e:
             logger.error(f"Domain {domain_id} failed: {e}")
-            results[domain_id] = {'score': 0.0, 'available': False, 'error': str(e)}
+            # Integrity: a failed domain is absent (None), never a fabricated 0.0.
+            # extract_domain_scores() and the PHRAT engine both exclude it from
+            # the weighted mean and renormalize over the domains that have data.
+            results[domain_id] = {'score': None, 'available': False, 'error': str(e)}
 
     return results

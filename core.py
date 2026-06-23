@@ -67,27 +67,23 @@ def _start_scheduler(app: Flask) -> None:
         from apscheduler.schedulers.background import BackgroundScheduler
         scheduler = BackgroundScheduler(daemon=True)
 
+        from datetime import datetime
+
         profile = os.environ.get("CARA_PROFILE", "international")
 
-        if profile == "international":
-            scheduler.add_job(
-                func=lambda: _refresh_global_data(app),
-                trigger="interval",
-                hours=24,
-                id="refresh_global_data",
-                replace_existing=True,
-                misfire_grace_time=3600,
-            )
-
-        elif profile == "us_state":
-            scheduler.add_job(
-                func=lambda: _refresh_us_data(app),
-                trigger="interval",
-                hours=24,
-                id="refresh_us_data",
-                replace_existing=True,
-                misfire_grace_time=3600,
-            )
+        # The job populates the connector_data_cache table. The request path
+        # (dashboard, regional rollup) reads only from that cache and never
+        # calls a live connector. next_run_time runs one refresh shortly after
+        # startup so the cache is not empty on the first page load.
+        scheduler.add_job(
+            func=lambda: _refresh_all_data(app, profile),
+            trigger="interval",
+            hours=24,
+            id="refresh_connector_cache",
+            replace_existing=True,
+            misfire_grace_time=3600,
+            next_run_time=datetime.now(),
+        )
 
         scheduler.start()
         logger.info(f"Scheduler started for profile: {profile}")
@@ -99,60 +95,47 @@ def _start_scheduler(app: Flask) -> None:
         logger.error(f"Scheduler startup failed: {e}")
 
 
-def _refresh_global_data(app: Flask) -> None:
-    """Refresh all global connector data (international profile)."""
+def _refresh_all_data(app: Flask, profile: str) -> None:
+    """
+    Background refresh: fetch every connector for every jurisdiction and write
+    the raw results into the connector_data_cache table.
+
+    This is the only code path that calls a live connector. Request handlers read
+    from the cache and never fetch. Each jurisdiction is cached under its own id
+    so the dashboard and the regional rollup can read per-jurisdiction data.
+    """
     with app.app_context():
-        logger.info("Starting global data refresh")
+        logger.info(f"Starting connector cache refresh (profile: {profile})")
         try:
-            from utils.connector_registry import ConnectorRegistry
             import yaml
+            from utils.connector_registry import ConnectorRegistry
+            from utils.connector_cache import refresh_jurisdiction
+            from utils.geography.jurisdiction_manager import JurisdictionManager
 
             with open(os.path.join("config", "jurisdiction.yaml"), "r") as f:
                 jconfig = yaml.safe_load(f) or {}
 
-            registry = ConnectorRegistry(profile="international", jurisdiction_config=jconfig)
-            jid = jconfig.get("jurisdiction", {}).get("short_name", "XX")
+            registry = ConnectorRegistry(profile=profile, jurisdiction_config=jconfig)
+            manager = JurisdictionManager()
+            jurisdictions = manager.get_all()
 
-            for name, connector in registry.get_all_available().items():
-                try:
-                    result = connector.fetch(jurisdiction_id=jid)
-                    if result.get("available"):
-                        logger.info(f"Refreshed connector: {name}")
-                    else:
-                        logger.warning(f"Connector {name} returned no data: {result.get('message')}")
-                except Exception as e:
-                    logger.error(f"Connector {name} refresh failed: {e}")
+            if not jurisdictions:
+                logger.warning("No jurisdictions configured; nothing to cache.")
+                return
+
+            total = 0
+            for j in jurisdictions:
+                jid = j.get("id")
+                if not jid:
+                    continue
+                total += refresh_jurisdiction(jid, registry)
+
+            logger.info(
+                f"Connector cache refresh complete: {total} results across "
+                f"{len(jurisdictions)} jurisdictions"
+            )
         except Exception as e:
-            logger.error(f"Global data refresh failed: {e}")
-
-
-def _refresh_us_data(app: Flask) -> None:
-    """Refresh all US connector data (us_state profile)."""
-    with app.app_context():
-        logger.info("Starting US data refresh")
-        try:
-            from utils.connector_registry import ConnectorRegistry
-            import yaml
-
-            with open(os.path.join("config", "jurisdiction.yaml"), "r") as f:
-                jconfig = yaml.safe_load(f) or {}
-
-            registry = ConnectorRegistry(profile="us_state", jurisdiction_config=jconfig)
-            jid = jconfig.get("jurisdiction", {}).get("short_name", "XX")
-
-            for name, connector in registry.get_all_available().items():
-                try:
-                    result = connector.fetch(jurisdiction_id=jid)
-                    if result.get("available"):
-                        logger.info(f"Refreshed connector: {name}")
-                    else:
-                        logger.warning(
-                            f"Connector {name} returned no data: {result.get('message')}"
-                        )
-                except Exception as e:
-                    logger.error(f"Connector {name} refresh failed: {e}")
-        except Exception as e:
-            logger.error(f"US data refresh failed: {e}")
+            logger.error(f"Connector cache refresh failed: {e}")
 
 
 def _get_jurisdiction_name() -> str:

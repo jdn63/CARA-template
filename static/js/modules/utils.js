@@ -81,22 +81,22 @@ export const StorageUtils = {
     },
 
     /**
-     * Store HERC region selection in localStorage
-     * @param {string} id - HERC region ID
-     * @param {string} name - HERC region name
+     * Store regional group selection in localStorage
+     * @param {string} id - Regional group ID
+     * @param {string} name - Regional group name
      */
-    setSelectedHercRegion(id, name) {
-        localStorage.setItem('selectedHercId', id);
-        localStorage.setItem('selectedHercName', name);
+    setSelectedRegionalGroup(id, name) {
+        localStorage.setItem('selectedRegionalGroupId', id);
+        localStorage.setItem('selectedRegionalGroupName', name);
     },
 
     /**
-     * Get selected HERC region from localStorage
-     * @returns {Object} HERC region data or null
+     * Get selected regional group from localStorage
+     * @returns {Object} Regional group data or null
      */
-    getSelectedHercRegion() {
-        const id = localStorage.getItem('selectedHercId');
-        const name = localStorage.getItem('selectedHercName');
+    getSelectedRegionalGroup() {
+        const id = localStorage.getItem('selectedRegionalGroupId');
+        const name = localStorage.getItem('selectedRegionalGroupName');
         return id && name ? { id, name } : null;
     },
 
@@ -106,8 +106,8 @@ export const StorageUtils = {
     clearSelections() {
         localStorage.removeItem('selectedJurisdictionId');
         localStorage.removeItem('selectedJurisdictionName');
-        localStorage.removeItem('selectedHercId');
-        localStorage.removeItem('selectedHercName');
+        localStorage.removeItem('selectedRegionalGroupId');
+        localStorage.removeItem('selectedRegionalGroupName');
     }
 };
 

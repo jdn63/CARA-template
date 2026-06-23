@@ -1,0 +1,187 @@
+jurisdiction:
+  name: "Libya National Risk Assessment"
+  short_name: "LBY"
+  profile: international
+  country_code: "LY"
+  iso3166_1: "LY"
+  language: "ar"
+  timezone: "Africa/Tripoli"
+  population: 6888000
+  area_sq_km: 1759540
+
+  contact:
+    agency: "National Centre for Disease Control (Libya)"
+    website: "https://ncdc.org.ly"
+    email: "info@ncdc.org.ly"
+
+  geographic:
+    gadm_country: "LBY"
+    gadm_level: 1
+    bounding_box:
+      north: 33.17
+      south: 19.50
+      east: 25.15
+      west: 9.32
+    center:
+      lat: 27.00
+      lon: 17.00
+
+  administrative_hierarchy:
+    level_0: "Country"
+    level_1: "District (Shabiyah)"
+    level_2: "Municipality (Baladiyah)"
+    level_3: "Locality"
+    primary_assessment_level: 1
+
+  subdivisions:
+    - id: "tripoli"
+      name: "Tripoli"
+      level: 1
+      gadm_gid: "LBY.18_1"
+      population: 1126000
+      area_sq_km: 400
+      capital: "Tripoli"
+      notes: "National capital district."
+    - id: "misrata"
+      name: "Misrata"
+      level: 1
+      gadm_gid: "LBY.11_1"
+      population: 550000
+      area_sq_km: 4900
+      capital: "Misrata"
+      notes: ""
+    - id: "zawiya"
+      name: "Zawiya"
+      level: 1
+      gadm_gid: "LBY.22_1"
+      population: 290000
+      area_sq_km: 1500
+      capital: "Zawiya"
+      notes: ""
+    - id: "jafara"
+      name: "Al Jafara"
+      level: 1
+      gadm_gid: "LBY.02_1"
+      population: 340000
+      area_sq_km: 1940
+      capital: "Al Aziziyah"
+      notes: ""
+    - id: "nalut"
+      name: "Nalut"
+      level: 1
+      gadm_gid: "LBY.13_1"
+      population: 96000
+      area_sq_km: 25000
+      capital: "Nalut"
+      notes: ""
+    - id: "benghazi"
+      name: "Benghazi"
+      level: 1
+      gadm_gid: "LBY.04_1"
+      population: 680000
+      area_sq_km: 800
+      capital: "Benghazi"
+      notes: ""
+    - id: "derna"
+      name: "Derna"
+      level: 1
+      gadm_gid: "LBY.06_1"
+      population: 165000
+      area_sq_km: 4908
+      capital: "Derna"
+      notes: "Heavy flood impact, Storm Daniel 2023."
+    - id: "jabal_akhdar"
+      name: "Al Jabal al Akhdar"
+      level: 1
+      gadm_gid: "LBY.07_1"
+      population: 205000
+      area_sq_km: 7800
+      capital: "Bayda"
+      notes: ""
+    - id: "butnan"
+      name: "Al Butnan"
+      level: 1
+      gadm_gid: "LBY.05_1"
+      population: 160000
+      area_sq_km: 83860
+      capital: "Tobruk"
+      notes: ""
+    - id: "sabha"
+      name: "Sabha"
+      level: 1
+      gadm_gid: "LBY.20_1"
+      population: 210000
+      area_sq_km: 15330
+      capital: "Sabha"
+      notes: ""
+    - id: "murzuq"
+      name: "Murzuq"
+      level: 1
+      gadm_gid: "LBY.12_1"
+      population: 79000
+      area_sq_km: 349790
+      capital: "Murzuq"
+      notes: ""
+    - id: "ghat"
+      name: "Ghat"
+      level: 1
+      gadm_gid: "LBY.08_1"
+      population: 23000
+      area_sq_km: 72700
+      capital: "Ghat"
+      notes: ""
+
+  regional_groups:
+    - id: "tripolitania"
+      name: "Tripolitania (West)"
+      label: "Region"
+      subdivision_ids:
+        - "tripoli"
+        - "misrata"
+        - "zawiya"
+        - "jafara"
+        - "nalut"
+    - id: "cyrenaica"
+      name: "Cyrenaica (East)"
+      label: "Region"
+      subdivision_ids:
+        - "benghazi"
+        - "derna"
+        - "jabal_akhdar"
+        - "butnan"
+    - id: "fezzan"
+      name: "Fezzan (South)"
+      label: "Region"
+      subdivision_ids:
+        - "sabha"
+        - "murzuq"
+        - "ghat"
+
+  acled_config:
+    country: "Libya"
+    region_id: null
+    admin1_filter: null
+
+  idmc_config:
+    iso3: "LBY"
+    country_name: "Libya"
+
+  who_gho_config:
+    country_code: "LBY"
+    country_name: "Libya"
+
+  em_dat_config:
+    country: "Libya"
+    iso: "LBY"
+
+  worldbank_config:
+    country_code: "LBY"
+
+  openaq_config:
+    country: "LY"
+    city_filter: null
+
+overrides:
+  weights: {}
+  domain_thresholds: {}
+  custom_notes: ""

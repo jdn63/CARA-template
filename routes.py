@@ -53,25 +53,12 @@ def register_routes(app: Flask) -> None:
             with open(jconfig_path, 'r') as f:
                 jconfig = yaml.safe_load(f) or {}
 
-            from utils.connector_registry import ConnectorRegistry
-            registry = ConnectorRegistry(profile=profile, jurisdiction_config=jconfig)
-            connector_data = {}
-            for name, connector in registry.get_all_available().items():
-                connector_data[name] = connector.fetch(jurisdiction_id)
-
-            domain_results = compute_all_domains(
-                connector_data=connector_data,
-                jurisdiction_config=jconfig,
-                profile=profile,
-            )
-
-            weights = load_weights(
-                profile=profile,
-                jurisdiction_overrides=jconfig.get('overrides', {}).get('weights'),
-            )
-            domain_scores = {k: v.get('score', 0.0) for k, v in domain_results.items()}
-            total_score, breakdown = calculate_phrat(domain_scores, weights)
-            risk_class = classify_risk(total_score)
+            scored = _score_jurisdiction(jurisdiction_id, profile, jconfig)
+            domain_results = scored['domain_results']
+            weights = scored['weights']
+            total_score = scored['total_score']
+            breakdown = scored['breakdown']
+            risk_class = scored['risk_class']
 
             regional_group = manager.get_group_for_jurisdiction(jurisdiction_id)
             framework = _load_framework(profile)
@@ -135,6 +122,45 @@ def register_routes(app: Flask) -> None:
         except Exception as e:
             logger.error(f"Dashboard error for {jurisdiction_id}: {e}", exc_info=True)
             return render_template('error.html', message=str(e)), 500
+
+    @app.route('/region/<group_id>')
+    def region(group_id: str):
+        """Regional group rollup dashboard (composite of member jurisdictions)."""
+        try:
+            manager = JurisdictionManager()
+            group = _find_group(manager, group_id)
+            if not group:
+                return render_template('error.html',
+                                       message=f"Regional group '{group_id}' not found"), 404
+            data = _aggregate_group(manager, group_id)
+            return render_template('regional.html', **data)
+        except Exception as e:
+            logger.error(f"Region route error for {group_id}: {e}", exc_info=True)
+            return render_template('error.html', message=str(e)), 500
+
+    @app.route('/region-data/<group_id>')
+    def region_data(group_id: str):
+        """JSON summary of a regional group, used by the map popover/modal."""
+        try:
+            manager = JurisdictionManager()
+            group = _find_group(manager, group_id)
+            if not group:
+                return jsonify({'error': f"Regional group '{group_id}' not found"}), 404
+            data = _aggregate_group(manager, group_id)
+            return jsonify({
+                'name': data['group'].get('name', group_id),
+                'score': data['composite']['score'],
+                'tier': data['composite']['tier'],
+                'tier_color': data['composite']['tier_color'],
+                'jurisdiction_count': data['jurisdiction_count'],
+                'domains': [
+                    {'label': d['label'], 'score': d['score']}
+                    for d in data['domains']
+                ],
+            })
+        except Exception as e:
+            logger.error(f"Region-data route error for {group_id}: {e}", exc_info=True)
+            return jsonify({'error': str(e)}), 500
 
     @app.route('/api/status')
     def api_status():
@@ -218,6 +244,122 @@ def _get_version() -> str:
         with open('VERSION.txt') as f:
             return f.read().strip()
     return '0.1.0'
+
+
+def _load_jurisdiction_config() -> dict:
+    """Load config/jurisdiction.yaml, returning {} on any error."""
+    try:
+        with open(os.path.join('config', 'jurisdiction.yaml'), 'r') as f:
+            return yaml.safe_load(f) or {}
+    except Exception:
+        return {}
+
+
+def _find_group(manager: JurisdictionManager, group_id: str):
+    """Return the regional group dict with the given id, or None."""
+    return next(
+        (g for g in manager.get_regional_groups() if g.get('id') == group_id),
+        None,
+    )
+
+
+def _score_jurisdiction(jurisdiction_id: str, profile: str, jconfig: dict) -> dict:
+    """
+    Score a single jurisdiction. Shared by the dashboard route and the regional
+    rollup so both use the same domain + PHRAT path.
+
+    Cache-only: connector data is read from the connector_data_cache table
+    populated by the background scheduler. This function NEVER calls a live
+    connector, so a slow or failing upstream API cannot block a page render. An
+    empty cache simply yields unavailable domains (honest), never fabricated data.
+
+    domain_scores preserves None for absent/unavailable domains (no fabricated
+    0.0), so calculate_phrat renormalizes over only the domains that have data.
+    """
+    from utils.connector_cache import get_cached_connector_data
+    from utils.regional_aggregation import extract_domain_scores
+
+    connector_data = get_cached_connector_data(jurisdiction_id)
+
+    domain_results = compute_all_domains(
+        connector_data=connector_data,
+        jurisdiction_config=jconfig,
+        profile=profile,
+    )
+    weights = load_weights(
+        profile=profile,
+        jurisdiction_overrides=jconfig.get('overrides', {}).get('weights'),
+    )
+    domain_scores = extract_domain_scores(domain_results)
+    total_score, breakdown = calculate_phrat(domain_scores, weights)
+    risk_class = classify_risk(total_score)
+
+    return {
+        'domain_results': domain_results,
+        'domain_scores': domain_scores,
+        'weights': weights,
+        'total_score': total_score,
+        'breakdown': breakdown,
+        'risk_class': risk_class,
+    }
+
+
+def _aggregate_group(manager: JurisdictionManager, group_id: str) -> dict:
+    """
+    Roll the member jurisdictions of a regional group up into a composite using
+    the integrity-preserving aggregator (absent domains excluded, weights
+    renormalized, headline taken from provenance).
+    """
+    from utils.regional_aggregation import aggregate_region
+
+    profile = os.environ.get('CARA_PROFILE', 'international')
+    jconfig = _load_jurisdiction_config()
+    group = _find_group(manager, group_id) or {}
+    members = manager.get_jurisdictions_in_group(group_id)
+
+    per_jurisdiction_maps = [
+        _score_jurisdiction(j['id'], profile, jconfig)['domain_scores']
+        for j in members
+    ]
+    weights = load_weights(
+        profile=profile,
+        jurisdiction_overrides=jconfig.get('overrides', {}).get('weights'),
+    )
+    region_result = aggregate_region(per_jurisdiction_maps, weights)
+
+    total = region_result['total_risk_score']
+    risk_class = region_result['risk_class']
+    tier = risk_class.get('level', 'minimal')
+    tier_color_map = {
+        'critical': 'danger', 'high': 'danger',
+        'moderate': 'warning', 'low': 'success', 'minimal': 'secondary',
+    }
+
+    domains_view = [
+        {
+            'id': domain_id,
+            'label': domain_id.replace('_', ' ').title(),
+            'weight': weight,
+            'score': region_result['aggregated_domains'].get(domain_id),
+        }
+        for domain_id, weight in weights.items()
+    ]
+
+    return {
+        'group': group,
+        'composite': {
+            'score': total,
+            'tier': tier,
+            'tier_color': tier_color_map.get(tier, 'secondary'),
+            'label': risk_class.get('label'),
+        },
+        'domains': domains_view,
+        'jurisdiction_count': len(members),
+        'members': members,
+        'provenance': region_result['score_provenance'],
+        'profile': profile,
+        'app_name': jconfig.get('jurisdiction', {}).get('name'),
+    }
 
 
 def _load_framework(profile: str):

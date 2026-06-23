@@ -1,49 +1,21 @@
 """
-US connector stub — OpenFEMA APIs.
+OpenFEMA connector (stub).
 
-For a full US state deployment, implement this connector by adapting
-utils/fema_data.py from the Wisconsin CARA repository.
-
-OpenFEMA is keyless: https://www.fema.gov/about/reports-and-data/openfema
-Endpoints used in Wisconsin:
-  - Disaster Declarations Summaries v2
-  - NFIP Redacted Claims v2
-  - Hazard Mitigation Assistance Projects v4
+Implement fetch() by adapting the Wisconsin reference: utils/fema_data.py.
+Filters by the jurisdiction's state code and returns disaster declarations,
+NFIP redacted claims, and Hazard Mitigation Assistance projects. Keyless.
 """
 
-import logging
-from typing import Any, Dict
-
-from utils.connectors.base_connector import BaseConnector
-
-logger = logging.getLogger(__name__)
+from utils.connectors.us._stub_base import StubUSConnector
 
 
-class OpenFEMAConnector(BaseConnector):
-    """
-    Stub connector for OpenFEMA (US deployments only).
-
-    To implement:
-    1. Copy utils/fema_data.py from the Wisconsin repo into this class.
-    2. Filter requests by the jurisdiction's state code.
-    3. Return data in the standard connector dict format.
-    """
-
-    name = "open_fema"
-    description = "OpenFEMA APIs — disaster declarations, NFIP claims, HMA projects (US only, keyless)"
-    requires_key = False
-    refresh_interval_hours = 168
-
-    def is_available(self) -> bool:
-        return True
-
-    def fetch(self, jurisdiction_id: str = "", **kwargs) -> Dict[str, Any]:
-        logger.warning(
-            "OpenFEMAConnector.fetch() is a stub. "
-            "Implement by adapting utils/fema_data.py from the Wisconsin repo."
-        )
-        return {
-            "available": False,
-            "connector": self.name,
-            "message": "Stub not implemented",
-        }
+class OpenFEMAConnector(StubUSConnector):
+    SOURCE = {
+        'name': 'OpenFEMA',
+        'url': 'https://www.fema.gov/about/reports-and-data/openfema',
+        'update_frequency': 'weekly',
+        'license': 'Public Domain',
+        'geographic_coverage': 'United States (county and state)',
+        'notes': 'Disaster Declarations, NFIP Redacted Claims, HMA Projects. Keyless.',
+        'wisconsin_source': 'utils/fema_data.py',
+    }

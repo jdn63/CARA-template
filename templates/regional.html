@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ group.name | default(group.id) }} - CARA Regional Rollup</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/cara.css">
+  <style>
+    .risk-score-ring {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.75rem; font-weight: 700;
+      border: 8px solid;
+      margin: 0 auto 0.75rem;
+    }
+    .risk-minimal  { border-color: #6c757d; color: #6c757d; }
+    .risk-low      { border-color: #198754; color: #198754; }
+    .risk-moderate { border-color: #fd7e14; color: #fd7e14; }
+    .risk-high     { border-color: #dc3545; color: #dc3545; }
+    .risk-critical { border-color: #6f0000; color: #6f0000; }
+    .domain-bar-label { font-size: 0.82rem; min-width: 180px; }
+    .progress { height: 18px; }
+    .data-freshness { font-size: 0.78rem; color: #6c757d; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">CARA - {{ app_name | default('Regional Rollup') }}</a>
+      <div>
+        <a href="/methodology" class="btn btn-outline-light btn-sm me-2">Methodology</a>
+        <a href="/about" class="btn btn-outline-light btn-sm">About</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid mt-3 mb-5 px-4">
+
+    <div class="row align-items-center mb-4">
+      <div class="col-md-6">
+        <div class="text-muted small text-uppercase fw-semibold">Regional group</div>
+        <h3 class="mb-1">{{ group.name | default(group.id) }}</h3>
+        <div class="data-freshness">
+          {{ jurisdiction_count }} member jurisdiction{{ '' if jurisdiction_count == 1 else 's' }}
+          &nbsp;|&nbsp; Profile: {{ profile | replace('_', ' ') | title }}
+        </div>
+      </div>
+
+      <div class="col-md-3 text-center mt-3 mt-md-0">
+        <div class="risk-score-ring risk-{{ composite.tier | lower }}">
+          {{ (composite.score * 100) | round(1) }}
+        </div>
+        <div class="fw-semibold">Composite Risk Score</div>
+        <div class="badge bg-{{ composite.tier_color }} mt-1">{{ composite.tier | title }}</div>
+      </div>
+
+      <div class="col-md-3 mt-3 mt-md-0">
+        <div class="card border-0 bg-light h-100">
+          <div class="card-body py-2 small text-muted">
+            Regional scores aggregate member jurisdictions. Domains with no data
+            in any member are excluded and the remaining weights are renormalized,
+            so an absent domain never lowers the composite.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header fw-semibold">Aggregated Domain Scores</div>
+      <div class="card-body">
+        {% for domain in domains %}
+        <div class="row align-items-center mb-2">
+          <div class="col-auto domain-bar-label">
+            {{ domain.label }}
+            <span class="text-muted small">({{ (domain.weight * 100) | round(0) | int }}%)</span>
+          </div>
+          <div class="col">
+            {% if domain.score is not none %}
+            <div class="progress">
+              <div class="progress-bar
+                {% if domain.score >= 0.75 %}bg-danger
+                {% elif domain.score >= 0.60 %}bg-warning text-dark
+                {% elif domain.score >= 0.40 %}bg-info text-dark
+                {% else %}bg-success
+                {% endif %}"
+                role="progressbar"
+                style="width: {{ (domain.score * 100) | round(1) }}%"
+                aria-valuenow="{{ (domain.score * 100) | round(1) }}"
+                aria-valuemin="0" aria-valuemax="100">
+                {{ (domain.score * 100) | round(1) }}
+              </div>
+            </div>
+            {% else %}
+            <div class="text-muted small">No data in any member jurisdiction</div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-semibold">Member Jurisdictions</div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for j in members %}
+          <a href="/dashboard/{{ j.id }}"
+             class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <span>{{ j.name }}{% if j.parent %} <span class="text-muted small">({{ j.parent }})</span>{% endif %}</span>
+            <span class="text-muted small">View dashboard</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% if provenance %}
+    <div class="data-freshness mt-3">
+      Contributing domains: {{ provenance.contributing_domains | join(', ') if provenance.contributing_domains else 'none' }}.
+      {% if provenance.absent_domains %}
+      Excluded (no data): {{ provenance.absent_domains | join(', ') }}.
+      {% endif %}
+      Weights renormalized over {{ (provenance.weights_sum * 100) | round(0) | int }}% of the full weighting.
+    </div>
+    {% endif %}
+
+  </div>
+
+  <footer class="py-3 border-top text-center text-muted small">
+    CARA Template - Open Source Public Health Risk Assessment | AGPLv3 |
+    <a href="/methodology">Methodology</a> |
+    <a href="/about">About</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
