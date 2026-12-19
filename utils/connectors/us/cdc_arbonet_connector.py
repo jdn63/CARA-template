@@ -1,21 +1,12 @@
-"""
-CDC ArboNET vector-borne disease connector (stub).
-
-Implement fetch() by adapting the Wisconsin reference:
-utils/disease_surveillance.py. Returns arboviral disease incidence
-(e.g. West Nile, La Crosse) per jurisdiction from CDC ArboNET.
-"""
-
-from utils.connectors.us._stub_base import StubUSConnector
+"""CDC ArboNET / Vector-Borne Disease snapshot-backed connector."""
+from utils.connectors.us._snapshot_base import SnapshotUSConnector
 
 
-class CDCArboNETConnector(StubUSConnector):
+class CDCArboNETConnector(SnapshotUSConnector):
+    CONNECTOR_NAME = "cdc_arbonet"
     SOURCE = {
-        'name': 'CDC ArboNET',
-        'url': 'https://www.cdc.gov/mosquitoes/php/arbonet/',
-        'update_frequency': 'annual',
-        'license': 'Public Domain',
-        'geographic_coverage': 'United States (state and county)',
-        'notes': 'National arboviral surveillance system.',
-        'wisconsin_source': 'utils/disease_surveillance.py',
+        "name": "CDC ArboNET / Vector-Borne Disease Surveillance",
+        "url": "https://www.cdc.gov/mosquitoes/php/arbonet/",
+        "update_frequency": "annual",
+        "notes": "Drop county incidence rates at data/snapshots/cdc_arbonet.csv (columns: fips, lyme_cases_per_100k, wnv_cases_per_100k).",
     }

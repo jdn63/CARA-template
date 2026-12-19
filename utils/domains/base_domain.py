@@ -76,9 +76,14 @@ class BaseDomain(ABC):
         """
 
     def _unavailable_result(self, reason: str = "Data unavailable") -> Dict[str, Any]:
-        """Standard safe-default result when data cannot be computed."""
+        """Standard safe-default result when data cannot be computed.
+
+        Integrity rule: an unavailable domain returns ``score: None`` (never a
+        fabricated ``0.0``) so the PHRAT risk engine and regional aggregator
+        exclude it and renormalize weights across available domains.
+        """
         return {
-            'score': 0.0,
+            'score': None,
             'confidence': 0.0,
             'components': {},
             'dominant_factor': reason,

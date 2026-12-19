@@ -152,6 +152,11 @@ class ConflictDisplacementDomain(BaseDomain):
         if worldbank.get('available'):
             sources_used.append('World Bank')
 
+        if not sources_used:
+            return self._unavailable_result(
+                'No conflict or displacement data sources available in cache'
+            )
+
         confidence = self._compute_confidence(acled, idmc, worldbank)
         dominant = self._dominant_factor(conflict_score, displacement_score, disruption_score, trend_score)
 

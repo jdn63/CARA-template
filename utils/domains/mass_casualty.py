@@ -142,6 +142,11 @@ class MassCasualtyDomain(BaseDomain):
             ('EM-DAT', em_dat), ('ACLED', acled), ('World Bank', worldbank)
         ] if d.get('available')]
 
+        if not sources:
+            return self._unavailable_result(
+                'No mass-casualty data sources available in cache'
+            )
+
         return {
             'score': round(min(1.0, phrat_score), 4),
             'confidence': round(len(sources) / 3.0, 2),
@@ -168,15 +173,27 @@ class MassCasualtyDomain(BaseDomain):
         connector_data: Dict[str, Any],
         jurisdiction_config: Dict[str, Any],
     ) -> Dict[str, Any]:
-        gva = connector_data.get('gun_violence_archive', {})
-        rand = connector_data.get('rand_firearm', {})
-        census = connector_data.get('census', {})
-        svi = connector_data.get('svi', {})
+        gva = connector_data.get('gun_violence_archive', {}) or {}
+        rand = connector_data.get('rand_firearm', {}) or {}
+        svi = connector_data.get('cdc_svi', {}) or connector_data.get('svi', {}) or {}
+
+        has_signal = any(
+            isinstance(d, dict) and d.get('available')
+            for d in (gva, rand)
+        )
+        if not has_signal:
+            return self._unavailable_result(
+                'No active-shooter incident or firearm-access data available'
+            )
 
         firearm_access = rand.get('restrictiveness_inverse', 0.5) if rand.get('available') else 0.5
-        gva_rate = min(1.0, (gva.get('mass_shootings_per_100k', 0) or 0) / 5.0) if gva.get('available') else 0.3
+        gva_rate = min(1.0, (gva.get('mass_shootings_per_100k', 0) or 0) / 5.0) if gva.get('available') else 0.0
         protective_capacity = connector_data.get('health_metrics', {}).get('protective_capacity', 0.5) or 0.5
-        vulnerability = svi.get('svi_percentile', 50) / 100.0 if svi.get('available') else 0.5
+        raw_svi = svi.get('svi_percentile')
+        if raw_svi is not None:
+            vulnerability = float(raw_svi) / 100.0 if float(raw_svi) > 1.0 else float(raw_svi)
+        else:
+            vulnerability = 0.5
 
         phrat_score = math.sqrt(
             US_WEIGHTS['firearm_access'] * firearm_access ** 2 +
@@ -185,17 +202,23 @@ class MassCasualtyDomain(BaseDomain):
             US_WEIGHTS['population_vulnerability'] * vulnerability ** 2
         )
 
+        sources = []
+        if gva.get('available'):
+            sources.append('Gun Violence Archive')
+        if rand.get('available'):
+            sources.append('RAND Firearm Law Database')
+
         return {
             'score': round(min(1.0, phrat_score), 4),
-            'confidence': 0.7,
+            'confidence': 0.7 if (gva.get('available') and rand.get('available')) else 0.45,
             'components': {
                 'firearm_access_score': round(firearm_access, 4),
                 'gva_incident_rate': round(gva_rate, 4),
                 'protective_capacity': round(protective_capacity, 4),
                 'population_vulnerability': round(vulnerability, 4),
             },
-            'dominant_factor': 'Active shooter risk (US profile)',
-            'data_sources': ['Gun Violence Archive', 'RAND Firearm Law Database'],
+            'dominant_factor': 'Active shooter / mass-casualty baseline (raw low-probability scale)',
+            'data_sources': sources,
             'available': True,
             'us_active_shooter_subtype': True,
         }

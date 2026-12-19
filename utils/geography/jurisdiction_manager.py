@@ -165,4 +165,24 @@ class JurisdictionManager:
                     return yaml.safe_load(f) or {}
             except Exception as e:
                 logger.error(f"Failed to load jurisdiction config: {e}")
+                return {}
+
+        # Zero-config Demo Mode fallback: when config/jurisdiction.yaml has not
+        # been created yet, load the matching sample config so a new adopter
+        # can explore a working dashboard immediately.
+        profile = os.environ.get('CARA_PROFILE', 'us_state').strip().lower()
+        sample_name = 'libya.yaml' if profile == 'international' else 'minnesota.yaml'
+        sample_path = os.path.join('config', 'samples', sample_name)
+        if os.path.exists(sample_path):
+            try:
+                with open(sample_path, 'r') as f:
+                    cfg = yaml.safe_load(f) or {}
+                cfg['_demo_mode'] = True
+                logger.info(
+                    "config/jurisdiction.yaml not found — running in Demo Mode using %s",
+                    sample_path,
+                )
+                return cfg
+            except Exception as e:
+                logger.error(f"Failed to load sample config {sample_path}: {e}")
         return {}

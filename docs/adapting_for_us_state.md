@@ -1,127 +1,90 @@
-# Adapting CARA for a US State, Territory, or Tribal Nation
+# Adapting CARA for a US State, County, Territory, or Tribal Nation
 
-This guide covers deploying CARA for any US jurisdiction: states, territories,
-Tribal nations, or sub-state health departments.
+This guide walks through standing up CARA for any US jurisdiction using the
+`us_state` profile. No Wisconsin-specific files are required; all US federal
+connectors are parameterized by your 2-letter state code and 5-digit county
+FIPS codes.
 
-## Prerequisites
+## Step 1: Run the Setup Wizard
 
-- Python 3.11 or later
-- PostgreSQL 14 or later with PostGIS extension
-- A free AirNow API key: https://docs.airnowapi.org/
-- A free Census Bureau API key: https://api.census.gov/data/key_signup.html
-- Git
+From the repository root:
 
-## Step 1: Clone the template
-
-```
-git clone https://github.com/jdn63/CARA-template.git my-cara-deployment
-cd my-cara-deployment
+```bash
+pip install -r requirements.txt
+python setup_jurisdiction.py
 ```
 
-## Step 2: Copy US connector implementations
+When prompted, choose `us_state`, enter your state or locality name, 2-letter
+state code (for example `CO`, `MN`, or `OH`), and your counties as
+`FIPS:County Name` pairs (for example `08031:Denver County,08013:Boulder County`).
 
-The template includes the connector interface and global connectors.
-US-specific connector implementations must be copied from the
-CARA Wisconsin deployment (jdn63/CARA). Copy these files from the
-Wisconsin repo into `utils/connectors/us/`:
+The wizard writes `config/jurisdiction.yaml` and a starter `.env`. You can
+edit `config/jurisdiction.yaml` later to add all counties in your state and
+organize them into `regional_groups` (such as Healthcare Coalitions or public
+health regions).
 
-- `utils/air_quality_data.py` (AirNow) -> rename to `utils/connectors/us/airnow_connector.py`
-- `utils/nssp_respiratory.py` (CDC NSSP) -> `utils/connectors/us/cdc_nssp_connector.py`
-- `utils/noaa_storm_events.py` (NOAA) -> `utils/connectors/us/noaa_ncei_connector.py`
-- And so on for each connector you need.
+## Step 2: Launch Locally (Zero Database Setup Required)
 
-Each connector must be adapted to implement `BaseConnector.fetch()`,
-`is_available()`, and `source_info()`. See `docs/adding_custom_connector.md`.
-
-## Step 3: Configure your jurisdiction
-
-```
-cp config/jurisdiction.yaml.example config/jurisdiction.yaml
+```bash
+python main.py
 ```
 
-Edit `config/jurisdiction.yaml`:
+By default, leaving `DATABASE_URL` blank uses a local SQLite database
+(`cara_local.db`) so you can verify your configuration immediately. For
+production deployments (such as Render or Railway), set `DATABASE_URL` to a
+PostgreSQL connection string and set a strong `SESSION_SECRET`.
 
-- Set `jurisdiction.profile` to `us_state`
-- Set `jurisdiction.country_code` to `US`
-- Set your state FIPS code and subdivision list (counties or districts)
-- Replace the Wisconsin county list with your state's counties
-- Update `regional_groups` to reflect your state's health districts or regions
+## Step 3: Live Federal Connectors (Work Out of the Box)
 
-## Step 4: Set the profile
+The following connectors query public US federal APIs automatically using your
+5-digit county FIPS codes and 2-letter state code:
 
-In your `.env` file, set `CARA_PROFILE=us_state`.
+| Connector | Data Provided | API Key Needed? |
+|-----------|---------------|-----------------|
+| `open_fema` | OpenFEMA Disaster Declarations v2 | No |
+| `cdc_places` | County COPD, diabetes, CHD, asthma prevalence | No |
+| `census` | ACS 5-Year population, poverty, insurance coverage | Optional (`CENSUS_API_KEY`) |
+| `nws` | National Weather Service active weather alerts | No |
+| `airnow` | EPA AirNow current AQI (or annual AirData snapshot) | Optional (`AIRNOW_API_KEY`) |
 
-## Step 5: Replace Wisconsin-specific static data
+The background scheduler (`ENABLE_SCRAPERS=1`) refreshes these connectors into
+the database cache. User page loads read only from the cache and never block on
+external APIs.
 
-The Wisconsin deployment uses several static data files in `attached_assets/`.
-These include the FEMA NRI extract for Wisconsin counties. For another state:
+## Step 4: Drop Static National Snapshots (Optional, Recommended)
 
-1. Download the FEMA NRI table for your state from:
-   https://hazards.fema.gov/nri/data-resources
-2. Replace the NRI CSV in `attached_assets/` with your state's file
-3. Update the NRI connector to use the new filename
+Several authoritative federal datasets are published as annual national CSV
+downloads rather than per-county APIs. To include them without writing any
+code, filter the official CSV to your state's counties (with a `fips` column
+containing 5-digit county FIPS codes) and drop the file into `data/snapshots/`:
 
-## Step 6: Configure API keys
+- `data/snapshots/fema_nri.csv` — FEMA National Risk Index (`fips`, `event_count`, `declaration_count`, `years_analyzed`, `housing_pre1980_pct`, `pop_density_km2`)
+- `data/snapshots/cdc_svi.csv` — CDC/ATSDR Social Vulnerability Index (`fips`, `svi_percentile`)
+- `data/snapshots/chr.csv` — County Health Rankings (`fips`, `primary_care_per_100k`, `flu_vaccination_rate`, `food_insecurity_rate`)
+- `data/snapshots/nid.csv` — USACE National Inventory of Dams (`fips`, `high_hazard_dam_count`, `downstream_population_exposed`)
+- `data/snapshots/noaa_ncei.csv` — NOAA NCEI Storm Events / Extreme Heat (`fips`, `heat_days_over_90f`, `heat_wave_events_annual`)
+- `data/snapshots/cdc_arbonet.csv` — CDC ArboNET / Vector-Borne Disease (`fips`, `lyme_cases_per_100k`, `wnv_cases_per_100k`)
 
+Any connector whose snapshot file is not present cleanly reports
+`available: False` and is excluded from the composite (remaining weights
+renormalize automatically) rather than fabricating zeros.
+
+## Step 5: Customize Domain Weights and Regional Groups
+
+- Default weights live in `config/risk_weights.yaml` under `profiles.us_state`
+  (clean 5% tiers summing to 1.00).
+- To override weights for your jurisdiction without modifying the shared
+  profile, add an `overrides.weights` block in `config/jurisdiction.yaml`.
+- Define multi-county coalitions or preparedness regions under
+  `jurisdiction.regional_groups`; CARA automatically creates `/region/<id>` and
+  `/region-data/<id>` rollups for each group.
+
+## Step 6: Verify Before Deploying
+
+```bash
+CARA_PROFILE=us_state python verify_profile.py config/jurisdiction.yaml
+pytest -q
 ```
-AIRNOW_API_KEY=your_key
-CENSUS_API_KEY=your_key
-CARA_PROFILE=us_state
-```
 
-## Step 7: Assessment framework
-
-The US state profile uses the CDC PHEP (Public Health Emergency Preparedness)
-framework. The 15 PHEP capabilities are mapped to domain scores automatically.
-Action plans are generated using PHEP capability language.
-
-## Step 8: Active shooter domain
-
-The US profile enables the active shooter sub-type of the mass casualty domain.
-Data sources:
-- Gun Violence Archive (GVA) — real-time incident data
-- RAND State Firearm Law Database — state law restrictiveness score
-- NCES School Survey on Crime and Safety — school security data
-
-If active shooter data sources are unavailable in your deployment, the mass
-casualty domain falls back to proxy-based estimation clearly labeled as such.
-
-## Enabled domains for the US state profile
-
-- Natural hazards (FEMA NRI + NOAA Storm Events + OpenFEMA)
-- Health metrics (CDC NSSP + County Health Rankings + CDC PLACES)
-- Air quality (EPA AirNow)
-- Extreme heat (NWS Alerts + NOAA Climate at a Glance)
-- Dam failure (USACE NID + WI DNR or equivalent state dam database)
-- Vector-borne disease (state or CDC ArboNET surveillance data)
-- Mass casualty / active shooter (GVA + RAND + NCES SSOCS)
-
-Conflict and displacement is disabled for the US profile.
-
-## Regional groupings
-
-The US profile supports grouping counties into health districts, emergency
-management regions, or other sub-state groupings. Configure your groupings
-in `config/jurisdiction.yaml` under `regional_groups`. For Wisconsin-style
-HERC regions, the six HERC region groupings are an example of this pattern.
-
-## HVA compatibility
-
-The US profile includes support for Kaiser Permanente Hazard Vulnerability
-Analysis (HVA) compatible Excel exports. To enable, set `hva_compatible: true`
-in your profile configuration (already set for the us_state profile).
-
-## Adjusting weights
-
-Default weights for the US state profile:
-
-- Natural hazards: 28%
-- Mass casualty: 18%
-- Health metrics: 17%
-- Air quality: 12%
-- Extreme heat: 11%
-- Dam failure: 7%
-- Vector-borne disease: 7%
-
-To override, add entries under `overrides.weights` in `config/jurisdiction.yaml`.
-Weights must sum to 1.0; the engine normalizes automatically if they do not.
+For a full production example of CARA adapted to a 72-county state, see the
+Wisconsin reference repository at https://github.com/jdn63/CARA.

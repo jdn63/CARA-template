@@ -1,21 +1,12 @@
-"""
-County Health Rankings connector (stub).
-
-Implement fetch() by adapting the Wisconsin reference: utils/chr_data.py.
-Returns annual county health outcome and factor measures from the County
-Health Rankings & Roadmaps program.
-"""
-
-from utils.connectors.us._stub_base import StubUSConnector
+"""County Health Rankings (CHR) snapshot-backed connector."""
+from utils.connectors.us._snapshot_base import SnapshotUSConnector
 
 
-class CHRConnector(StubUSConnector):
+class CHRConnector(SnapshotUSConnector):
+    CONNECTOR_NAME = "chr"
     SOURCE = {
-        'name': 'County Health Rankings & Roadmaps',
-        'url': 'https://www.countyhealthrankings.org/',
-        'update_frequency': 'annual',
-        'license': 'CC BY-NC-ND 4.0',
-        'geographic_coverage': 'United States (county)',
-        'notes': 'Health outcomes and health factors per county. Annual CSV.',
-        'wisconsin_source': 'utils/chr_data.py',
+        "name": "County Health Rankings & Roadmaps",
+        "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation",
+        "update_frequency": "annual",
+        "notes": "Drop your state's CHR CSV or JSON at data/snapshots/chr.csv (keyed by 5-digit FIPS).",
     }

@@ -41,6 +41,20 @@
 
   <div class="container-fluid mt-3 mb-5 px-4">
 
+    {% if demo_mode %}
+    <div class="alert alert-info py-2 mb-3">
+      <strong>Demo Mode:</strong> Running with bundled sample data because <code>config/jurisdiction.yaml</code> has not been created yet.
+      Run <code>python setup_jurisdiction.py</code> or copy <code>config/jurisdiction.yaml.example</code> to configure your own jurisdiction.
+    </div>
+    {% endif %}
+
+    <!-- Action bar: practitioner exports -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a href="/dashboard/{{ jurisdiction.id }}/summary" class="btn btn-outline-secondary btn-sm">Print Risk Summary</a>
+      <a href="/dashboard/{{ jurisdiction.id }}/export/csv" class="btn btn-outline-primary btn-sm">Export CSV</a>
+      <a href="/dashboard/{{ jurisdiction.id }}/export/kp-hva" class="btn btn-outline-warning text-dark btn-sm">Export KP HVA</a>
+    </div>
+
     <!-- Header row: jurisdiction selector + composite score -->
     <div class="row align-items-center mb-4">
       <div class="col-md-5">

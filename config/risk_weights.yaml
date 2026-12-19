@@ -1,37 +1,33 @@
 formula: phrat
 description: >
-  PHRAT (Public Health Risk Assessment Tool) uses a quadratic mean:
-  Total = sqrt( sum( weight_i * score_i^2 ) )
-  where all weights must sum to 1.0 and all scores are on [0, 1].
+  PHRAT (Public Health Risk Assessment Tool) uses a weighted quadratic mean:
+  Hazard Composite = sqrt( sum( weight_i * score_i^2 ) )
+  where all weights sum to 1.0 and all domain scores are on [0, 1].
+  When social vulnerability (SVI) is available, it is blended once at the
+  composite layer: Overall = (1 - svi_weight) * Hazard Composite + svi_weight * SVI.
 
 profiles:
+  # Clean 5% tier weights aligned with CARA v3.12 (sum = 1.00)
   us_state:
-    natural_hazards: 0.28
-    mass_casualty: 0.18
-    health_metrics: 0.17
-    air_quality: 0.12
-    extreme_heat: 0.11
-    dam_failure: 0.07
-    vector_borne_disease: 0.07
+    natural_hazards: 0.25
+    health_metrics: 0.25
+    extreme_heat: 0.15
+    mass_casualty: 0.10
+    air_quality: 0.10
+    dam_failure: 0.10
+    vector_borne_disease: 0.05
 
   international:
     natural_hazards: 0.25
     conflict_displacement: 0.20
-    health_metrics: 0.17
-    mass_casualty: 0.12
+    health_metrics: 0.20
+    mass_casualty: 0.10
     air_quality: 0.10
     extreme_heat: 0.10
-    vector_borne_disease: 0.06
+    vector_borne_disease: 0.05
 
-  # Per-jurisdiction weight overrides are not defined here.
-  # To override weights for a specific jurisdiction, add an overrides.weights
-  # block in your jurisdiction.yaml file. The load_weights() function merges
-  # those overrides on top of the active profile weights at runtime.
-  # Example jurisdiction.yaml:
-  #   overrides:
-  #     weights:
-  #       natural_hazards: 0.35
-  #       conflict_displacement: 0.15
+  # Per-jurisdiction weight overrides are set in config/jurisdiction.yaml under
+  # overrides.weights and merged on top of the active profile at runtime.
 
 temporal_weights:
   current_12_months: 0.50
@@ -46,6 +42,13 @@ risk_thresholds:
   minimal: 0.0
 
 normalization:
-  method: z_score
-  outlier_cap_std: 3.0
+  # Midpoint percentile across all subdivisions in the deployment:
+  #   (count(< x) + 0.5 * count(== x)) / N
+  # Ensures stated weights match actual composite contributions.
+  method: midpoint_percentile
+  single_pass_svi_weight: 0.15
+  # Rare-event exception (CARA v3.12): retain mass_casualty on its raw
+  # low-probability baseline scale instead of stretching it to 0.00-1.00.
+  raw_scale_domains:
+    - mass_casualty
   min_observations: 3

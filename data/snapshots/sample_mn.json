@@ -1,0 +1,57 @@
+{
+  "_note": "Bundled sample snapshot for the Minnesota demo profile (illustrative values for local quickstart testing; replace with real federal snapshots or live connectors for production).",
+  "27053": {
+    "fema_nri": {"available": true, "event_count": 48, "declaration_count": 14, "years_analyzed": 20, "population": 1281565, "housing_pre1980_pct": 0.44, "pop_density_km2": 819, "storm_deaths_per_100k_annual": 0.15, "sources": ["Sample FEMA NRI Snapshot"]},
+    "cdc_svi": {"available": true, "svi_percentile": 0.48, "sources": ["Sample CDC SVI Snapshot"]},
+    "cdc_places": {"available": true, "copd_prevalence_pct": 4.9, "diabetes_prevalence_pct": 8.4, "cardiovascular_prevalence_pct": 24.5, "asthma_prevalence_pct": 9.3, "flu_vaccination_rate": 0.56, "mmr_vaccination_rate": 0.91, "primary_care_per_100k": 112.0, "insurance_coverage_rate": 0.95, "poverty_rate": 0.10, "food_insecurity_rate": 0.10, "sources": ["Sample CDC PLACES / CHR Snapshot"]},
+    "airnow": {"available": true, "current_aqi": 58, "aqi_annual_median": 46, "unhealthy_days_annual": 9, "station_count": 6, "population_over65_pct": 14.8, "sources": ["Sample EPA AirData Snapshot"]},
+    "noaa_ncei": {"available": true, "heat_days_over_90f": 18, "heat_wave_events_annual": 2.4, "urban_heat_island_index": 0.72, "sources": ["Sample NOAA Climate Snapshot"]},
+    "nid": {"available": true, "high_hazard_dam_count": 8, "downstream_population_exposed": 18500, "sources": ["Sample USACE NID Snapshot"]},
+    "cdc_arbonet": {"available": true, "lyme_cases_per_100k": 14.2, "wnv_cases_per_100k": 0.8, "vector_season_months": 6, "sources": ["Sample CDC ArboNET Snapshot"]}
+  },
+  "27123": {
+    "fema_nri": {"available": true, "event_count": 36, "declaration_count": 12, "years_analyzed": 20, "population": 552352, "housing_pre1980_pct": 0.56, "pop_density_km2": 1270, "storm_deaths_per_100k_annual": 0.12, "sources": ["Sample FEMA NRI Snapshot"]},
+    "cdc_svi": {"available": true, "svi_percentile": 0.64, "sources": ["Sample CDC SVI Snapshot"]},
+    "cdc_places": {"available": true, "copd_prevalence_pct": 5.8, "diabetes_prevalence_pct": 9.6, "cardiovascular_prevalence_pct": 26.8, "asthma_prevalence_pct": 10.1, "flu_vaccination_rate": 0.53, "mmr_vaccination_rate": 0.89, "primary_care_per_100k": 105.0, "insurance_coverage_rate": 0.94, "poverty_rate": 0.14, "food_insecurity_rate": 0.13, "sources": ["Sample CDC PLACES / CHR Snapshot"]},
+    "airnow": {"available": true, "current_aqi": 62, "aqi_annual_median": 49, "unhealthy_days_annual": 11, "station_count": 4, "population_over65_pct": 15.2, "sources": ["Sample EPA AirData Snapshot"]},
+    "noaa_ncei": {"available": true, "heat_days_over_90f": 19, "heat_wave_events_annual": 2.6, "urban_heat_island_index": 0.78, "sources": ["Sample NOAA Climate Snapshot"]},
+    "nid": {"available": true, "high_hazard_dam_count": 5, "downstream_population_exposed": 12000, "sources": ["Sample USACE NID Snapshot"]},
+    "cdc_arbonet": {"available": true, "lyme_cases_per_100k": 11.8, "wnv_cases_per_100k": 0.6, "vector_season_months": 6, "sources": ["Sample CDC ArboNET Snapshot"]}
+  },
+  "27037": {
+    "fema_nri": {"available": true, "event_count": 42, "declaration_count": 13, "years_analyzed": 20, "population": 439882, "housing_pre1980_pct": 0.30, "pop_density_km2": 292, "storm_deaths_per_100k_annual": 0.10, "sources": ["Sample FEMA NRI Snapshot"]},
+    "cdc_svi": {"available": true, "svi_percentile": 0.28, "sources": ["Sample CDC SVI Snapshot"]},
+    "cdc_places": {"available": true, "copd_prevalence_pct": 4.5, "diabetes_prevalence_pct": 7.9, "cardiovascular_prevalence_pct": 23.1, "asthma_prevalence_pct": 8.7, "flu_vaccination_rate": 0.58, "mmr_vaccination_rate": 0.94, "primary_care_per_100k": 88.0, "insurance_coverage_rate": 0.96, "poverty_rate": 0.06, "food_insecurity_rate": 0.07, "sources": ["Sample CDC PLACES / CHR Snapshot"]},
+    "airnow": {"available": true, "current_aqi": 50, "aqi_annual_median": 42, "unhealthy_days_annual": 6, "station_count": 3, "population_over65_pct": 14.5, "sources": ["Sample EPA AirData Snapshot"]},
+    "noaa_ncei": {"available": true, "heat_days_over_90f": 17, "heat_wave_events_annual": 2.1, "urban_heat_island_index": 0.48, "sources": ["Sample NOAA Climate Snapshot"]},
+    "nid": {"available": true, "high_hazard_dam_count": 6, "downstream_population_exposed": 8400, "sources": ["Sample USACE NID Snapshot"]},
+    "cdc_arbonet": {"available": true, "lyme_cases_per_100k": 18.5, "wnv_cases_per_100k": 0.5, "vector_season_months": 6, "sources": ["Sample CDC ArboNET Snapshot"]}
+  },
+  "27003": {
+    "fema_nri": {"available": true, "event_count": 39, "declaration_count": 11, "years_analyzed": 20, "population": 363887, "housing_pre1980_pct": 0.34, "pop_density_km2": 315, "storm_deaths_per_100k_annual": 0.11, "sources": ["Sample FEMA NRI Snapshot"]},
+    "cdc_svi": {"available": true, "svi_percentile": 0.35, "sources": ["Sample CDC SVI Snapshot"]},
+    "cdc_places": {"available": true, "copd_prevalence_pct": 5.2, "diabetes_prevalence_pct": 8.6, "cardiovascular_prevalence_pct": 25.0, "asthma_prevalence_pct": 9.1, "flu_vaccination_rate": 0.52, "mmr_vaccination_rate": 0.92, "primary_care_per_100k": 76.0, "insurance_coverage_rate": 0.95, "poverty_rate": 0.07, "food_insecurity_rate": 0.08, "sources": ["Sample CDC PLACES / CHR Snapshot"]},
+    "airnow": {"available": true, "current_aqi": 52, "aqi_annual_median": 43, "unhealthy_days_annual": 7, "station_count": 2, "population_over65_pct": 14.9, "sources": ["Sample EPA AirData Snapshot"]},
+    "noaa_ncei": {"available": true, "heat_days_over_90f": 16, "heat_wave_events_annual": 2.0, "urban_heat_island_index": 0.45, "sources": ["Sample NOAA Climate Snapshot"]},
+    "nid": {"available": true, "high_hazard_dam_count": 4, "downstream_population_exposed": 5100, "sources": ["Sample USACE NID Snapshot"]},
+    "cdc_arbonet": {"available": true, "lyme_cases_per_100k": 29.4, "wnv_cases_per_100k": 0.4, "vector_season_months": 6, "sources": ["Sample CDC ArboNET Snapshot"]}
+  },
+  "27163": {
+    "fema_nri": {"available": true, "event_count": 33, "declaration_count": 10, "years_analyzed": 20, "population": 267568, "housing_pre1980_pct": 0.28, "pop_density_km2": 253, "storm_deaths_per_100k_annual": 0.08, "sources": ["Sample FEMA NRI Snapshot"]},
+    "cdc_svi": {"available": true, "svi_percentile": 0.21, "sources": ["Sample CDC SVI Snapshot"]},
+    "cdc_places": {"available": true, "copd_prevalence_pct": 4.4, "diabetes_prevalence_pct": 7.4, "cardiovascular_prevalence_pct": 22.4, "asthma_prevalence_pct": 8.4, "flu_vaccination_rate": 0.60, "mmr_vaccination_rate": 0.94, "primary_care_per_100k": 84.0, "insurance_coverage_rate": 0.97, "poverty_rate": 0.05, "food_insecurity_rate": 0.06, "sources": ["Sample CDC PLACES / CHR Snapshot"]},
+    "airnow": {"available": true, "current_aqi": 47, "aqi_annual_median": 39, "unhealthy_days_annual": 5, "station_count": 2, "population_over65_pct": 16.0, "sources": ["Sample EPA AirData Snapshot"]},
+    "noaa_ncei": {"available": true, "heat_days_over_90f": 16, "heat_wave_events_annual": 1.9, "urban_heat_island_index": 0.36, "sources": ["Sample NOAA Climate Snapshot"]},
+    "nid": {"available": true, "high_hazard_dam_count": 3, "downstream_population_exposed": 3800, "sources": ["Sample USACE NID Snapshot"]},
+    "cdc_arbonet": {"available": true, "lyme_cases_per_100k": 34.1, "wnv_cases_per_100k": 0.3, "vector_season_months": 6, "sources": ["Sample CDC ArboNET Snapshot"]}
+  },
+  "27137": {
+    "fema_nri": {"available": true, "event_count": 54, "declaration_count": 16, "years_analyzed": 20, "population": 200231, "housing_pre1980_pct": 0.61, "pop_density_km2": 12, "storm_deaths_per_100k_annual": 0.35, "sources": ["Sample FEMA NRI Snapshot"]},
+    "cdc_svi": {"available": true, "svi_percentile": 0.54, "sources": ["Sample CDC SVI Snapshot"]},
+    "cdc_places": {"available": true, "copd_prevalence_pct": 7.1, "diabetes_prevalence_pct": 9.8, "cardiovascular_prevalence_pct": 29.2, "asthma_prevalence_pct": 9.8, "flu_vaccination_rate": 0.51, "mmr_vaccination_rate": 0.90, "primary_care_per_100k": 94.0, "insurance_coverage_rate": 0.93, "poverty_rate": 0.14, "food_insecurity_rate": 0.12, "sources": ["Sample CDC PLACES / CHR Snapshot"]},
+    "airnow": {"available": true, "current_aqi": 56, "aqi_annual_median": 41, "unhealthy_days_annual": 12, "station_count": 3, "population_over65_pct": 20.4, "sources": ["Sample EPA AirData Snapshot"]},
+    "noaa_ncei": {"available": true, "heat_days_over_90f": 6, "heat_wave_events_annual": 0.8, "urban_heat_island_index": 0.25, "sources": ["Sample NOAA Climate Snapshot"]},
+    "nid": {"available": true, "high_hazard_dam_count": 11, "downstream_population_exposed": 14200, "sources": ["Sample USACE NID Snapshot"]},
+    "cdc_arbonet": {"available": true, "lyme_cases_per_100k": 48.6, "wnv_cases_per_100k": 0.2, "vector_season_months": 5, "sources": ["Sample CDC ArboNET Snapshot"]}
+  }
+}

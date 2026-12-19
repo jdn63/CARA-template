@@ -9,10 +9,12 @@ Wisconsin implementation (routes/ directory) to use the template's
 jurisdiction_manager and connector_registry.
 """
 
+import csv
+import io
 import logging
 import os
 import yaml
-from flask import Flask, render_template, jsonify, redirect, url_for
+from flask import Flask, Response, render_template, jsonify, redirect, url_for
 from utils.geography.jurisdiction_manager import JurisdictionManager
 from utils.risk_engine import load_weights, calculate_phrat, classify_risk, compute_all_domains
 
@@ -49,9 +51,8 @@ def register_routes(app: Flask) -> None:
                                        message=f"Jurisdiction '{jurisdiction_id}' not found"), 404
 
             profile = os.environ.get('CARA_PROFILE', 'international')
-            jconfig_path = os.path.join('config', 'jurisdiction.yaml')
-            with open(jconfig_path, 'r') as f:
-                jconfig = yaml.safe_load(f) or {}
+            jconfig = _load_jurisdiction_config()
+            demo_mode = bool(jconfig.get('_demo_mode'))
 
             scored = _score_jurisdiction(jurisdiction_id, profile, jconfig)
             domain_results = scored['domain_results']
@@ -118,10 +119,145 @@ def register_routes(app: Flask) -> None:
                 breakdown=breakdown,
                 domain_results=domain_results,
                 app_name=jconfig.get('jurisdiction', {}).get('name'),
+                demo_mode=demo_mode,
+                app_version=_get_version(),
             )
         except Exception as e:
             logger.error(f"Dashboard error for {jurisdiction_id}: {e}", exc_info=True)
             return render_template('error.html', message=str(e)), 500
+
+    @app.route('/dashboard/<jurisdiction_id>/summary')
+    def dashboard_summary_print(jurisdiction_id: str):
+        """Print-ready Risk Summary page for a single jurisdiction."""
+        try:
+            manager = JurisdictionManager()
+            jurisdiction = manager.get_by_id(jurisdiction_id)
+            if not jurisdiction:
+                return render_template('error.html',
+                                       message=f"Jurisdiction '{jurisdiction_id}' not found"), 404
+            profile = os.environ.get('CARA_PROFILE', 'international')
+            jconfig = _load_jurisdiction_config()
+            scored = _score_jurisdiction(jurisdiction_id, profile, jconfig)
+            domains_view = [
+                {
+                    'id': domain_id,
+                    'label': domain_id.replace('_', ' ').title(),
+                    'weight': weight,
+                    'score': (scored['domain_results'].get(domain_id) or {}).get('score'),
+                    'data_sources': (scored['domain_results'].get(domain_id) or {}).get('data_sources', []),
+                }
+                for domain_id, weight in scored['weights'].items()
+            ]
+            return render_template(
+                'summary_print.html',
+                jurisdiction=jurisdiction,
+                total_score=scored['total_score'],
+                risk_class=scored['risk_class'],
+                domains=domains_view,
+                profile=profile,
+                app_name=jconfig.get('jurisdiction', {}).get('name', 'CARA'),
+                app_version=_get_version(),
+                demo_mode=bool(jconfig.get('_demo_mode')),
+            )
+        except Exception as e:
+            logger.error(f"Summary print error for {jurisdiction_id}: {e}", exc_info=True)
+            return render_template('error.html', message=str(e)), 500
+
+    @app.route('/dashboard/<jurisdiction_id>/export/csv')
+    def export_jurisdiction_csv(jurisdiction_id: str):
+        """Download domain scores and weights as a plain CSV file."""
+        manager = JurisdictionManager()
+        jurisdiction = manager.get_by_id(jurisdiction_id)
+        if not jurisdiction:
+            return jsonify({'error': f"Jurisdiction '{jurisdiction_id}' not found"}), 404
+
+        profile = os.environ.get('CARA_PROFILE', 'international')
+        jconfig = _load_jurisdiction_config()
+        scored = _score_jurisdiction(jurisdiction_id, profile, jconfig)
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(['jurisdiction_id', 'jurisdiction_name', 'domain', 'weight', 'score', 'available', 'data_sources'])
+        for domain_id, weight in scored['weights'].items():
+            res = scored['domain_results'].get(domain_id) or {}
+            sc = res.get('score')
+            writer.writerow([
+                jurisdiction_id,
+                jurisdiction.get('name', ''),
+                domain_id,
+                f"{weight:.4f}",
+                f"{sc:.4f}" if sc is not None else '',
+                'true' if res.get('available') else 'false',
+                '; '.join(res.get('data_sources') or []),
+            ])
+        writer.writerow([
+            jurisdiction_id,
+            jurisdiction.get('name', ''),
+            'TOTAL_COMPOSITE',
+            '1.0000',
+            f"{scored['total_score']:.4f}",
+            'true',
+            'PHRAT quadratic mean',
+        ])
+        filename = f"cara_{jurisdiction_id}_risk_scores.csv"
+        return Response(
+            buf.getvalue(),
+            mimetype='text/csv',
+            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+        )
+
+    @app.route('/dashboard/<jurisdiction_id>/export/kp-hva')
+    def export_jurisdiction_kp_hva(jurisdiction_id: str):
+        """Download a Kaiser Permanente HVA-compatible CSV table for local preparedness planning."""
+        manager = JurisdictionManager()
+        jurisdiction = manager.get_by_id(jurisdiction_id)
+        if not jurisdiction:
+            return jsonify({'error': f"Jurisdiction '{jurisdiction_id}' not found"}), 404
+
+        profile = os.environ.get('CARA_PROFILE', 'international')
+        jconfig = _load_jurisdiction_config()
+        scored = _score_jurisdiction(jurisdiction_id, profile, jconfig)
+
+        def _kp_scale(val):
+            if val is None:
+                return ''
+            if val >= 0.67:
+                return 3
+            if val >= 0.33:
+                return 2
+            return 1
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            'Jurisdiction', 'Hazard / Domain', 'CARA Score (0-1)',
+            'Probability (0-3)', 'Human Impact (0-3)', 'Property Impact (0-3)',
+            'Business Impact (0-3)', 'Preparedness (Practitioner Input 1-3)',
+            'Relative Risk (%)', 'Notes',
+        ])
+        for domain_id, _weight in scored['weights'].items():
+            res = scored['domain_results'].get(domain_id) or {}
+            sc = res.get('score')
+            kp = _kp_scale(sc)
+            rel_pct = f"{round(sc * 100, 1)}%" if sc is not None else 'Data unavailable'
+            writer.writerow([
+                jurisdiction.get('name', jurisdiction_id),
+                domain_id.replace('_', ' ').title(),
+                f"{sc:.4f}" if sc is not None else '',
+                kp,
+                kp,
+                kp,
+                kp,
+                '2 (enter local rating)',
+                rel_pct,
+                res.get('dominant_factor', ''),
+            ])
+        filename = f"cara_{jurisdiction_id}_kp_hva.csv"
+        return Response(
+            buf.getvalue(),
+            mimetype='text/csv',
+            headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+        )
 
     @app.route('/region/<group_id>')
     def region(group_id: str):
@@ -247,12 +383,9 @@ def _get_version() -> str:
 
 
 def _load_jurisdiction_config() -> dict:
-    """Load config/jurisdiction.yaml, returning {} on any error."""
-    try:
-        with open(os.path.join('config', 'jurisdiction.yaml'), 'r') as f:
-            return yaml.safe_load(f) or {}
-    except Exception:
-        return {}
+    """Load config/jurisdiction.yaml, falling back to a sample config in Demo Mode."""
+    manager = JurisdictionManager()
+    return manager.config or {}
 
 
 def _find_group(manager: JurisdictionManager, group_id: str):
@@ -280,6 +413,11 @@ def _score_jurisdiction(jurisdiction_id: str, profile: str, jconfig: dict) -> di
     from utils.regional_aggregation import extract_domain_scores
 
     connector_data = get_cached_connector_data(jurisdiction_id)
+    if not connector_data and jconfig.get('_demo_mode'):
+        from utils.snapshot_loader import SnapshotLoader
+        short_name = jconfig.get('jurisdiction', {}).get('short_name', '')
+        bundle = SnapshotLoader().load_demo_bundle(short_name)
+        connector_data = bundle.get(str(jurisdiction_id), {})
 
     domain_results = compute_all_domains(
         connector_data=connector_data,

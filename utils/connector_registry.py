@@ -150,7 +150,7 @@ class ConnectorRegistry:
             elif name == 'nws':
                 try:
                     from utils.connectors.us.nws_connector import NWSConnector
-                    return NWSConnector()
+                    return NWSConnector(state_code=jconfig.get('short_name', ''))
                 except ImportError:
                     logger.warning("US NWS connector not available")
 

@@ -19,7 +19,7 @@ Scoring approach (EVR framework):
   Exposure    — downstream population / dam hazard class
   Vulnerability — SVI housing + elderly population
   Resilience  — dam safety program investment proxy
-  Score       = (Exposure x Vulnerability) x (2.0 - Resilience) x HIF
+  Score       = (Exposure x Vulnerability) x (1.5 - Resilience) x HIF
 """
 
 import logging
@@ -49,7 +49,7 @@ class DamFailureDomain(BaseDomain):
                 "EVR framework: Exposure from high-hazard dam count and downstream "
                 "population density; Vulnerability from SVI housing and elderly "
                 "population; Resilience from dam safety program investment proxy. "
-                "Formula: (E x V) x (2.0 - R), clipped to [0, 1]."
+                "Formula: (E x V) x (1.5 - R), clipped to [0, 1]. The resilience term is centered so average resilience (0.5) is neutral (1.0x)."
             ),
             "applicable_profiles": ["us_state"],
         }
@@ -61,21 +61,41 @@ class DamFailureDomain(BaseDomain):
         jconfig = jurisdiction_config.get("jurisdiction", {})
         population = jconfig.get("population", 50000)
 
+        nid_data = {}
         fema_data = {}
         for name, data in connector_data.items():
-            if "fema" in name.lower() or "openfema" in name.lower():
-                if isinstance(data, dict) and data.get("available", False):
-                    fema_data = data
-                    break
+            if not isinstance(data, dict) or not data.get("available", False):
+                continue
+            lname = name.lower()
+            if "nid" in lname or "dam" in lname:
+                nid_data = data
+            elif "fema" in lname or "openfema" in lname:
+                fema_data = data
 
-        score, components = self._compute_evr(population, fema_data)
+        has_signal = any(
+            k in nid_data for k in ("high_hazard_dam_count", "downstream_population_exposed", "dam_count")
+        ) or any(
+            k in fema_data for k in ("total_claims", "disaster_declarations", "declaration_count")
+        )
+        if not has_signal:
+            return self._unavailable_result("No dam inventory or flood-declaration data available")
+
+        combined = dict(fema_data)
+        combined.update(nid_data)
+        score, components = self._compute_evr(population, combined)
+
+        sources = []
+        if nid_data:
+            sources.extend(nid_data.get("sources") or ["USACE National Inventory of Dams"])
+        if fema_data:
+            sources.extend(fema_data.get("sources") or ["OpenFEMA Disaster Declarations"])
 
         return {
             "score": round(score, 4),
-            "confidence": 0.4 if not fema_data else 0.6,
+            "confidence": 0.7 if nid_data else 0.5,
             "components": components,
             "dominant_factor": components.get("dominant_factor", "Downstream population exposure"),
-            "data_sources": ["OpenFEMA NFIP Claims (proxy)"] if fema_data else ["Population density proxy"],
+            "data_sources": sources,
             "available": True,
         }
 
@@ -100,7 +120,7 @@ class DamFailureDomain(BaseDomain):
         resilience = 0.55
 
         base = exposure * vulnerability
-        residual = min(1.0, base * (2.0 - resilience))
+        residual = min(1.0, base * (1.5 - resilience))
 
         if exposure > 0.65:
             dominant = "High downstream population exposure"

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ jurisdiction.name }} — Print Risk Summary (CARA)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <style>
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-white">
+  <div class="container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+      <a href="/dashboard/{{ jurisdiction.id }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+      <button class="btn btn-primary btn-sm" onclick="window.print()">Print / Save PDF</button>
+    </div>
+
+    <div class="border-bottom pb-3 mb-4">
+      <h1 class="h3 mb-1">{{ jurisdiction.name }} — Risk Summary</h1>
+      <div class="text-muted small">
+        {{ app_name }} &nbsp;|&nbsp; Profile: {{ profile | replace('_', ' ') | title }} &nbsp;|&nbsp; CARA Template v{{ app_version }}
+      </div>
+      {% if demo_mode %}
+      <div class="alert alert-info py-1 px-2 small mt-2 mb-0">
+        Demo Mode sample data — replace with local snapshots or live connectors before operational use.
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-4">
+        <div class="card">
+          <div class="card-body text-center">
+            <div class="text-muted small">Overall Composite Risk Score</div>
+            <div class="display-6 fw-bold">{{ "%.2f"|format(total_score) }}</div>
+            <div class="badge bg-secondary">{{ risk_class.label }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h6">Methodology Summary</h2>
+            <p class="small mb-0">
+              Scores reflect baseline hazard exposure and population vulnerability combined using the
+              PHRAT weighted quadratic mean (<code>sqrt(sum(w_i * s_i^2))</code>). Unavailable domains
+              are excluded and remaining weights are renormalized rather than scored as zero. Local
+              preparedness and resilience capacity should be evaluated alongside these baseline scores
+              by practitioners.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="h5 mb-2">Domain Breakdown</h2>
+    <table class="table table-bordered table-sm align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Domain</th>
+          <th class="text-end">Weight</th>
+          <th class="text-end">Score (0-1)</th>
+          <th>Data Sources</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in domains %}
+        <tr>
+          <td>{{ d.label }}</td>
+          <td class="text-end">{{ (d.weight * 100) | round(0) | int }}%</td>
+          <td class="text-end">
+            {% if d.score is not none %}{{ "%.2f"|format(d.score) }}{% else %}<span class="text-muted">Unavailable</span>{% endif %}
+          </td>
+          <td class="small">{{ (d.data_sources | join(', ')) if d.data_sources else 'No cached data' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

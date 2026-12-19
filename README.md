@@ -1,128 +1,109 @@
-# CARA Template
+# CARA Template (v2.0.0)
 
 Comprehensive Automated Risk Assessment (CARA) — Deployable Template
 
-CARA is an open-source geospatial public health and emergency preparedness risk assessment
-platform. This repository is the deployable template, designed to be adapted for any jurisdiction:
-US states, territories, Tribal nations, countries, provinces, districts, or other administrative
-entities.
+CARA is an open-source geospatial public health and emergency preparedness risk
+assessment platform. This template is designed to work out of the box for any
+US state, county, territory, Tribal nation, or international jurisdiction.
 
-## Two deployment profiles included
+## Zero-Config Quick Start (60 seconds)
 
-**US State / Territory / Tribal Nation profile**
-Uses US-specific data sources: FEMA NRI, NOAA Storm Events, OpenFEMA, CDC NSSP, EPA AirNow,
-CDC SVI, County Health Rankings, CDC PLACES, and USACE NID dam inventory.
-Assessment framework: CDC PHEP (15 capabilities).
-
-**International profile**
-Uses globally available data sources: WHO Global Health Observatory, EM-DAT, ACLED conflict
-data, IDMC displacement data, OpenAQ, NOAA GSOD, World Bank Open Data, and GADM boundaries.
-Assessment framework: WHO International Health Regulations (IHR 2005, 19 core capacities).
-
-Both profiles use the same PHRAT quadratic mean scoring formula and produce the same
-risk dashboard, action plan, methodology documentation, and data export outputs.
-
-## What is new in the international profile
-
-The international profile includes two domains not found in the Wisconsin deployment:
-
-**Conflict and Displacement Risk**
-Fully implemented using ACLED political violence data and IDMC internal displacement figures.
-Scores jurisdiction risk from armed conflict, mass violence, and population displacement
-using the EVR (Exposure-Vulnerability-Resilience) framework. Includes action plan items
-aligned with WHO and UNHCR cluster standards.
-
-**Mass Casualty and Public Safety Events (generalized)**
-The US-specific "active shooter" domain is replaced with a general mass casualty domain
-covering terrorism, mass violence, civil unrest, and large-scale industrial accidents.
-For US state deployments, the active shooter sub-component is re-enabled via profile
-configuration.
-
-## Quick start
-
-```
+```bash
 git clone https://github.com/jdn63/CARA-template.git
 cd CARA-template
-# Start from the blank example, or copy a working sample:
-cp config/jurisdiction.yaml.example config/jurisdiction.yaml
-#   or: cp config/samples/libya.yaml     config/jurisdiction.yaml   (international)
-#   or: cp config/samples/minnesota.yaml config/jurisdiction.yaml   (us_state)
-# Edit jurisdiction.yaml with your jurisdiction details
-cp .env.example .env
-# Edit .env with your database URL, SESSION_SECRET, CARA_PROFILE, and API keys
 pip install -r requirements.txt
-alembic upgrade head
 python main.py
 ```
 
-The template ships without a committed `config/jurisdiction.yaml`; pick one of
-the starting points above. Two ready-to-run samples live in `config/samples/`:
-`libya.yaml` (international profile) and `minnesota.yaml` (us_state profile). You
-can sanity-check either profile end-to-end with the included smoke harness:
+With no database setup and no API keys required:
+- If `DATABASE_URL` is not set, CARA automatically uses a local SQLite database
+  (`cara_local.db`) for development and testing (PostgreSQL is used whenever
+  `DATABASE_URL` is provided in production).
+- If `config/jurisdiction.yaml` does not exist yet, CARA launches in **Demo Mode**
+  using bundled sample data (`config/samples/minnesota.yaml` + `data/snapshots/sample_mn.json`)
+  so you can explore working dashboards, regional rollups, and exports immediately.
 
+## Configure Your Own Jurisdiction
+
+Run the interactive setup wizard to generate `config/jurisdiction.yaml` and `.env`:
+
+```bash
+python setup_jurisdiction.py
 ```
-CARA_PROFILE=international python verify_profile.py config/samples/libya.yaml
+
+Or copy a starting file manually:
+- `config/jurisdiction.yaml.example` — blank starter template
+- `config/samples/minnesota.yaml` — US state example (`us_state` profile)
+- `config/samples/libya.yaml` — international example (`international` profile)
+
+Verify either sample profile end to end with the included smoke harness:
+
+```bash
 CARA_PROFILE=us_state      python verify_profile.py config/samples/minnesota.yaml
+CARA_PROFILE=international python verify_profile.py config/samples/libya.yaml
 ```
 
-For international deployments: see `docs/adapting_for_international.md`
-For US state deployments: see `docs/adapting_for_us_state.md`
+## Two Deployment Profiles Included
 
-## Connector status
+**US State / County / Territory / Tribal Nation (`us_state`)**
+- Live federal API connectors parameterized by 5-digit county FIPS and 2-letter
+  state code (no custom code required): OpenFEMA Disaster Declarations v2,
+  National Weather Service Active Alerts, CDC PLACES County Data, US Census
+  ACS 5-Year, and EPA AirNow.
+- Snapshot drop-folder (`data/snapshots/<name>.csv` or `.json`, keyed by 5-digit
+  county FIPS) for static national datasets: FEMA NRI, CDC SVI, County Health
+  Rankings, USACE National Inventory of Dams, NOAA NCEI Storm Events, and
+  CDC ArboNET.
+- Assessment framework: CDC PHEP (15 capabilities).
 
-The international connectors (WHO GHO, EM-DAT, ACLED, IDMC, OpenAQ, NOAA GSOD,
-World Bank, GADM) are implemented. The US-state connectors (FEMA NRI, CDC SVI,
-US Census, County Health Rankings, CDC PLACES, NOAA NCEI, USACE NID) are
-committed as stub files so the registry loads cleanly; implement them from the
-Wisconsin reference before relying on a US-state deployment for live data. The
-request path reads only from the cached connector results populated by the
-scheduler, so a connector that returns no data is reported as unavailable and
-excluded from scoring rather than scored as zero.
+**International (`international`)**
+- Global connectors: WHO Global Health Observatory, EM-DAT, ACLED conflict data,
+  IDMC displacement data, OpenAQ, NOAA GSOD, World Bank Open Data, and GADM.
+- Includes **Conflict and Displacement Risk** and generalized **Mass Casualty**
+  domains.
+- Assessment framework: WHO International Health Regulations (IHR 2005).
+
+## Scoring Methodology (Aligned with CARA v3.12)
+
+- **PHRAT Weighted Quadratic Mean:**
+  `Hazard Composite = sqrt( sum( weight_i * score_i^2 ) )`
+- **Clean 5% Weight Tiers:** Configurable per profile in `config/risk_weights.yaml`
+  and overridable per jurisdiction in `config/jurisdiction.yaml`.
+- **Midpoint Percentile Scale:** `midpoint_percentiles()` in `utils/risk_engine.py`
+  places recurring hazard domains on a shared (0, 1) scale across subdivisions so
+  stated weights match actual composite contributions.
+- **Rare-Event Exception:** `mass_casualty` is listed under `raw_scale_domains`
+  in `config/risk_weights.yaml` so low-probability mass-violence events stay on
+  their raw baseline scale instead of being stretched into artificial High Risk.
+- **Single-Pass Social Vulnerability:** `apply_single_svi_composite()` blends
+  CDC SVI once at the composite layer (15% default) rather than double-counting
+  it inside individual hazards.
+- **Honest Unavailability:** Every domain returns `score: None` and
+  `available: False` when no real data is cached; unavailable domains are
+  excluded and remaining weights are renormalized rather than scored as zero.
+- **Baseline Risk Framing:** Scores reflect baseline hazard exposure and
+  population vulnerability; local preparedness and resilience are left to
+  practitioner judgment.
+
+## Built-In Practitioner Exports
+
+Every jurisdiction dashboard includes one-click exports:
+- **Print Risk Summary** (`/dashboard/<id>/summary`) — print/PDF-ready report
+- **CSV Export** (`/dashboard/<id>/export/csv`) — all domain scores, weights, and sources
+- **Kaiser Permanente HVA Export** (`/dashboard/<id>/export/kp-hva`) — ready for local HVA workshops
 
 ## Documentation
 
-- `docs/adapting_for_international.md` — full guide for international deployments
-- `docs/adapting_for_us_state.md` — full guide for US state / territory deployments
-- `docs/adding_custom_connector.md` — how to add any data source as a CARA connector
-- `docs/configuration_reference.md` — complete reference for all configuration options
+- `docs/adapting_for_us_state.md` — step-by-step guide for US states, counties, and Tribal nations
+- `docs/adapting_for_international.md` — guide for international deployments
+- `docs/adding_custom_connector.md` — how to add a custom local data source
+- `docs/configuration_reference.md` — complete configuration reference
 
-## Reference implementation
+## Reference Implementation
 
-The Wisconsin deployment of CARA (serving 101 jurisdiction entries across 7 HERC regions
-for the Wisconsin Department of Health Services) is the reference implementation:
-https://github.com/jdn63/CARA
-
-## Risk engine
-
-CARA uses the PHRAT (Public Health Risk Assessment Tool) quadratic mean formula:
-
-    Total Score = sqrt( sum( weight_i x score_i^2 ) )
-
-All domain scores are on [0, 1]. Domain weights are configurable per profile and
-per jurisdiction. The formula is implemented in `utils/risk_engine.py`.
-
-## Data sources (international profile)
-
-| Source | Use | Key Required |
-|--------|-----|-------------|
-| WHO Global Health Observatory | Health metrics | No |
-| GADM | Administrative boundaries | No |
-| EM-DAT (CRED/UCLouvain) | Disaster history | Free registration |
-| World Bank Open Data | Social vulnerability | No |
-| ACLED | Conflict event data | Free registration |
-| IDMC | Displacement data | No |
-| OpenAQ | Air quality | No (optional key for higher limits) |
-| NOAA GSOD | Climate / extreme heat | No (optional token) |
+The live Wisconsin deployment of CARA (https://github.com/jdn63/CARA) serves as
+an optional real-world reference implementation.
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPLv3). See LICENSE.
-
-Deployments of CARA that are accessible over a network must make their complete
-source code available to users. This ensures that public health improvements made
-to CARA benefit all users.
-
-## Citation
-
-Developed and maintained by Jaime Niedermeier. If you use CARA in a publication or
-policy document, please cite the reference implementation and this template repository.
+GNU Affero General Public License v3.0 (AGPLv3). See `LICENSE`.

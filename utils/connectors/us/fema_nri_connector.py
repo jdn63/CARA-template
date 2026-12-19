@@ -1,21 +1,12 @@
-"""
-FEMA National Risk Index connector (stub).
-
-Implement fetch() by adapting the Wisconsin reference: utils/nri_data.py.
-Returns a composite natural-hazard risk index per county from the static
-FEMA NRI CSV download.
-"""
-
-from utils.connectors.us._stub_base import StubUSConnector
+"""FEMA National Risk Index (NRI) snapshot-backed connector."""
+from utils.connectors.us._snapshot_base import SnapshotUSConnector
 
 
-class FEMANRIConnector(StubUSConnector):
+class FEMANRIConnector(SnapshotUSConnector):
+    CONNECTOR_NAME = "fema_nri"
     SOURCE = {
-        'name': 'FEMA National Risk Index',
-        'url': 'https://hazards.fema.gov/nri/',
-        'update_frequency': 'annual',
-        'license': 'Public Domain',
-        'geographic_coverage': 'United States (county and tract)',
-        'notes': 'Composite natural-hazard risk index. Distributed as a static CSV.',
-        'wisconsin_source': 'utils/nri_data.py',
+        "name": "FEMA National Risk Index (NRI)",
+        "url": "https://hazards.fema.gov/nri/data-resources",
+        "update_frequency": "annual",
+        "notes": "Drop your state's county-level NRI CSV or JSON at data/snapshots/fema_nri.csv (keyed by 5-digit FIPS).",
     }

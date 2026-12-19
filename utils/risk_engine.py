@@ -141,6 +141,67 @@ def calculate_phrat(
     }
 
 
+def midpoint_percentiles(values_by_id: Dict[str, Optional[float]]) -> Dict[str, Optional[float]]:
+    """Convert raw subdivision scores to midpoint percentiles on (0, 1).
+
+    Formula: ``(count(< x) + 0.5 * count(== x)) / N`` across all non-null
+    subdivisions. Ties receive identical midpoint ranks, no subdivision is
+    forced to 0.0 or 1.0, and ``None`` values remain ``None``.
+    """
+    valid = [float(v) for v in values_by_id.values() if v is not None]
+    n = len(valid)
+    if n == 0:
+        return {k: None for k in values_by_id}
+
+    out: Dict[str, Optional[float]] = {}
+    for jid, val in values_by_id.items():
+        if val is None:
+            out[jid] = None
+            continue
+        x = float(val)
+        less = sum(1 for v in valid if v < x)
+        equal = sum(1 for v in valid if v == x)
+        out[jid] = round((less + 0.5 * equal) / n, 4)
+    return out
+
+
+def apply_single_svi_composite(
+    hazard_score: Optional[float],
+    svi_percentile: Optional[float],
+    svi_weight: float = 0.15,
+) -> Optional[float]:
+    """Blend social vulnerability (SVI) once at the composite layer.
+
+    When SVI is unavailable, returns ``hazard_score`` unchanged so missing SVI
+    never penalizes or fabricates a score.
+    """
+    if hazard_score is None:
+        return None
+    if svi_percentile is None:
+        return round(max(0.0, min(1.0, float(hazard_score))), 4)
+    svi_norm = float(svi_percentile) / 100.0 if float(svi_percentile) > 1.0 else float(svi_percentile)
+    svi_norm = max(0.0, min(1.0, svi_norm))
+    blended = (1.0 - svi_weight) * float(hazard_score) + svi_weight * svi_norm
+    return round(max(0.0, min(1.0, blended)), 4)
+
+
+def load_normalization_config() -> Dict[str, Any]:
+    """Load normalization settings (method, single_pass_svi_weight, raw_scale_domains)."""
+    defaults = {
+        'method': 'midpoint_percentile',
+        'single_pass_svi_weight': 0.15,
+        'raw_scale_domains': ['mass_casualty'],
+        'min_observations': 3,
+    }
+    try:
+        with open(WEIGHTS_CONFIG_PATH, 'r') as f:
+            cfg = (yaml.safe_load(f) or {}).get('normalization') or {}
+        defaults.update(cfg)
+    except Exception:
+        pass
+    return defaults
+
+
 def classify_risk(score: float) -> Dict[str, str]:
     """
     Classify a risk score into a named category with color coding.
